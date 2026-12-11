@@ -11,9 +11,13 @@ framework, no npm install. Clone it and open it.
 ├── index.html            # Home page
 ├── pages/                # 25 inner pages (about, contact, blog, tests, policies, …)
 ├── assets/
-│   ├── site.css          # All shared styling
-│   ├── site.js           # All shared behaviour (nav, theme, search, carousels)
-│   ├── data/catalog.json # Test catalog, loaded at runtime by the Find-a-Test search
+│   ├── site.css          # Shared design system: tokens, header, footer, sticky bars, modals,
+│   │                     #   package popup, package cards, camp gallery, BMI advice, logo animation
+│   ├── pages.css         # Content layouts used only by pages/*.html (loaded after site.css)
+│   ├── site.js           # Shared behaviour: theme, header + catalog mega-menu, cart, booking,
+│   │                     #   package popup, catalog-driven prices, callback bar, gallery, BMI advice
+│   ├── data/catalog.json # Packages + tests — the single source for every price and test count
+│   ├── brand/            # Biocity logo (light + dark), wordmark for the SVG atom, favicon
 │   └── awards|certs|lab|social|team|welfare/   # Images
 ├── docs/                 # Internal notes — not part of the published site
 ├── robots.txt            # Currently blocks search engines (see "Before going live")

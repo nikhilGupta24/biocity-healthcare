@@ -1,110 +1,561 @@
-const prog=document.getElementById('prog'),nav=document.getElementById('nav'),mbar=document.getElementById('mbar'),docEl=document.documentElement;
-let ticking=false;
-function onScroll(){const sc=docEl.scrollTop||window.pageYOffset;prog.style.width=(sc/(docEl.scrollHeight-docEl.clientHeight))*100+'%';nav.classList.toggle('stuck',sc>50);mbar.classList.toggle('on',sc>600);ticking=false}
-addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(onScroll);ticking=true}},{passive:true});
-function toggleTheme(){const d=document.documentElement,n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);document.getElementById('sunI').style.display=n==='light'?'block':'none';document.getElementById('moonI').style.display=n==='dark'?'block':'none';localStorage.setItem('theme',n)}
-(()=>{const s=localStorage.getItem('theme');if(s){document.documentElement.setAttribute('data-theme',s);document.getElementById('sunI').style.display=s==='light'?'block':'none';document.getElementById('moonI').style.display=s==='dark'?'block':'none'}})();
-function openModal(){document.getElementById('modal').classList.add('on');document.body.style.overflow='hidden'}
-function closeModal(){document.getElementById('modal').classList.remove('on');document.body.style.overflow=''}
-document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
-function submitForm(e){e.preventDefault();const b=document.getElementById('mGoBtn');const t=b.textContent;b.textContent='Confirmed! ✓';b.style.background='var(--accentH)';setTimeout(()=>{closeModal();b.textContent=t;b.style.background='';e.target.reset()},2500)}
-function togFaq(btn){const it=btn.closest('.faq-item');const w=it.classList.contains('on');document.querySelectorAll('.faq-item').forEach(i=>{i.classList.remove('on');i.querySelector('.faq-a').style.maxHeight=null});if(!w){it.classList.add('on');it.querySelector('.faq-a').style.maxHeight=it.querySelector('.faq-a').scrollHeight+'px'}}
-function formatNum(n){if(n>=100000)return(n/100000).toFixed(1).replace(/\.0$/,'')+'L+';if(n>=1000)return n.toLocaleString('en-IN')+'+';return n+'+'}
-function animateCounters(){document.querySelectorAll('.ni-v[data-to]').forEach(el=>{const to=+el.dataset.to;if(el.dataset.done)return;el.dataset.done='1';const dur=2200,start=performance.now();function step(now){const p=Math.min((now-start)/dur,1),ease=1-Math.pow(1-p,4);el.textContent=formatNum(Math.floor(ease*to));if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)})}
-const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('v');if(e.target.closest('.nums'))animateCounters()}})},{threshold:.06,rootMargin:'0px 0px -50px 0px'});
-document.querySelectorAll('.sr').forEach(el=>obs.observe(el));
-document.querySelectorAll('a[href^="#"]').forEach(a=>{a.addEventListener('click',function(e){const id=this.getAttribute('href');if(id==='#')return;e.preventDefault();const t=document.querySelector(id);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})})});
-(()=>{if(matchMedia('(pointer:coarse)').matches)return;const g=document.getElementById('cg');let raf;document.addEventListener('mousemove',e=>{if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.classList.add('on')})},{passive:true});document.addEventListener('mouseleave',()=>g.classList.remove('on'))})();
-(()=>{if(matchMedia('(pointer:coarse)').matches)return;document.querySelectorAll('.tilt').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform='perspective(800px) rotateY('+x*5+'deg) rotateX('+-y*5+'deg) translateY(-6px) scale3d(1.015,1.015,1.015)'},{passive:true});c.addEventListener('mouseleave',()=>{c.style.transform=''})})})();
+/* ═══ BIOCITY — shared behaviour (every page) ═══
+   theme · nav + catalog mega-menu · mobile double-nav · cart · booking modal ·
+   package/test popup with up-sell · catalog-driven grids & prices · callback bar ·
+   camp gallery + lightbox · reveal/counters · inner-page photo deck */
+(function(){
+'use strict';
+const d=document,de=d.documentElement;
+const $=id=>d.getElementById(id);
+const ROOT=/\/pages\//.test(location.pathname)?'../':'';
+const url=p=>ROOT+p;
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fix=s=>String(s||'').replace(/Funtion/g,'Function').replace(/Diabeties/g,'Diabetes').replace(/Arthrities/g,'Arthritis').replace(/Testostrone/g,'Testosterone').replace(/Progestrone/g,'Progesterone');
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* ── mobile drawer ── */
-function openDrawer(){const d=document.getElementById('drawer');if(d){d.classList.add('on');document.body.style.overflow='hidden'}}
-function closeDrawer(){const d=document.getElementById('drawer');if(d){d.classList.remove('on');document.body.style.overflow=''}}
+/* ---------- icon sprite: add any symbol the page doesn't already define ---------- */
+const SYM={
+stethoscope:'<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.3.3 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>',
+heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.28"/>',
+droplet:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+award:'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',
+bone:'<path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5z"/>',
+scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
+scale:'<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+calendar:'<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+usercheck:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+check:'<path d="M20 6 9 17l-5-5"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',
+arrow:'<path d="M5 12h14M12 5l7 7-7 7"/>',
+chevron:'<path d="m6 9 6 6 6-6"/>',
+phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+cart:'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+zoom:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
+flask:'<path d="M9 3h6M10 3v6l-4.5 8A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 9V3"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+trend:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+ig:'<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>'
+};
+const FILLED={
+star:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+fb:'<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
+in:'<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/>',
+wa:'<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/>'
+};
+(function sprite(){
+  let out='';
+  for(const k in SYM)if(!$('i-'+k))out+=`<symbol id="i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${k==='check'||k==='x'||k==='arrow'?2.5:2}" stroke-linecap="round" stroke-linejoin="round">${SYM[k]}</symbol>`;
+  for(const k in FILLED)if(!$('i-'+k))out+=`<symbol id="i-${k}" viewBox="0 0 24 24" fill="currentColor" stroke="none">${FILLED[k]}</symbol>`;
+  if(!out)return;
+  const w=d.createElement('div');w.setAttribute('aria-hidden','true');w.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+  w.innerHTML='<svg width="0" height="0"><defs>'+out+'</defs></svg>';d.body.insertBefore(w,d.body.firstChild);
+})();
+const ico=(id,cls)=>`<svg class="ic${cls?' '+cls:''}"><use href="#${id}"/></svg>`;
 
-/* ── coverflow photo deck ── */
-function initDeck(root){
-  const deck=root.querySelector('.deck');if(!deck)return;
-  const cards=[...deck.querySelectorAll('.dcard')];
-  const dotsWrap=root.querySelector('.deck-dots');
-  let i=0,timer;
-  cards.forEach((c,idx)=>c.addEventListener('click',()=>{if(idx===i)openModalMaybe(c);else{i=idx;render();reset()}}));
-  if(dotsWrap){dotsWrap.innerHTML=cards.map((_,idx)=>`<i data-i="${idx}"></i>`).join('');
-    dotsWrap.querySelectorAll('i').forEach(d=>d.addEventListener('click',()=>{i=+d.dataset.i;render();reset()}));}
-  function openModalMaybe(c){if(typeof openModal==='function')openModal();}
-  function render(){
-    const n=cards.length;
-    const w=(root.querySelector('.deck-wrap')||root).clientWidth||900;
-    const step=Math.max(70,Math.min(230,w*0.27));
-    const depth=Math.min(280,w*0.32);
-    cards.forEach((c,idx)=>{
-      let o=idx-i; if(o>n/2)o-=n; if(o<-n/2)o+=n;
-      const abs=Math.abs(o);
-      const tx=o*step, tz=-abs*depth, ry=o*-38, sc=1-abs*0.12;
-      c.style.transform=`translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${sc})`;
-      c.style.opacity=abs>2?0:1;
-      c.style.zIndex=100-abs;
-      c.style.filter=abs===0?'none':`brightness(${1-abs*0.18})`;
-      c.style.pointerEvents=abs>2?'none':'auto';
-    });
-    if(dotsWrap)dotsWrap.querySelectorAll('i').forEach((d,idx)=>d.classList.toggle('on',idx===i));
-  }
-  let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)},{passive:true});
-  function go(dir){i=(i+dir+cards.length)%cards.length;render();reset()}
-  function reset(){clearInterval(timer);timer=setInterval(()=>go(1),4500)}
-  const prev=root.querySelector('.deck-prev'),next=root.querySelector('.deck-next');
-  if(prev)prev.addEventListener('click',()=>{go(-1)}); if(next)next.addEventListener('click',()=>{go(1)});
-  render();reset();
-  if(matchMedia('(pointer:coarse)').matches){let sx=0;deck.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});deck.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)go(dx<0?1:-1)},{passive:true})}
+/* ---------- overlays: one scroll lock shared by menu, modals, drawer, popup, lightbox ---------- */
+const locks=new Set();
+function lock(key,on){on?locks.add(key):locks.delete(key);d.body.style.overflow=locks.size?'hidden':''}
+function trap(root,e){
+  const f=[...root.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);
+  if(!f.length)return;const a=f[0],z=f[f.length-1];
+  if(e.shiftKey&&d.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&d.activeElement===z){e.preventDefault();a.focus()}
 }
-document.querySelectorAll('.deck-wrap').forEach(initDeck);
 
-/* ── image lightbox ── */
-(()=>{
-  const figs=[...document.querySelectorAll('.gal figure img, .lbx')];
-  if(!figs.length)return;
-  const items=figs.map(im=>({src:im.dataset.full||im.src,cap:im.closest('figure')?.querySelector('figcaption')?.textContent||im.alt||''}));
-  let cur=0;
-  const lb=document.createElement('div');lb.className='lb';
-  lb.innerHTML='<button class="lb-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><button class="lb-p" aria-label="Prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><img alt=""><button class="lb-n" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button><div class="lb-cap"></div>';
-  document.body.appendChild(lb);
-  const im=lb.querySelector('img'),cap=lb.querySelector('.lb-cap');
-  function show(n){cur=(n+items.length)%items.length;im.src=items[cur].src;cap.textContent=items[cur].cap}
-  figs.forEach((f,idx)=>f.addEventListener('click',()=>{show(idx);lb.classList.add('on');document.body.style.overflow='hidden'}));
-  lb.querySelector('.lb-x').addEventListener('click',()=>{lb.classList.remove('on');document.body.style.overflow=''});
-  lb.querySelector('.lb-p').addEventListener('click',e=>{e.stopPropagation();show(cur-1)});
-  lb.querySelector('.lb-n').addEventListener('click',e=>{e.stopPropagation();show(cur+1)});
-  lb.addEventListener('click',e=>{if(e.target===lb){lb.classList.remove('on');document.body.style.overflow=''}});
-  addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape'){lb.classList.remove('on');document.body.style.overflow=''}if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
+/* ---------- theme ---------- */
+function syncThemeIcon(){const t=de.getAttribute('data-theme'),s=$('sunI'),m=$('moonI');if(s)s.style.display=t==='light'?'block':'none';if(m)m.style.display=t==='dark'?'block':'none'}
+window.toggleTheme=function(){const n=de.getAttribute('data-theme')==='dark'?'light':'dark';de.setAttribute('data-theme',n);try{localStorage.setItem('theme',n)}catch(e){}syncThemeIcon()};
+try{const s=localStorage.getItem('theme');if(s)de.setAttribute('data-theme',s)}catch(e){}
+syncThemeIcon();
+
+/* ---------- scroll: solid nav once scrolled ---------- */
+let ticking=false;
+function onScroll(){const n=$('nav');if(n)n.classList.toggle('stuck',(de.scrollTop||pageYOffset)>40);ticking=false}
+addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(onScroll);ticking=true}},{passive:true});
+onScroll();
+
+/* highlight the current top-level section in the header */
+(function(){const f=location.pathname.split('/').pop()||'index.html';
+  const company=/about-us|certifications|awards|media-coverage|social-activities|contact/.test(f),blog=/^blog/.test(f),cat=/catalog|full-body|preventive|offers|test-|condition-|city-|bmi/.test(f);
+  d.querySelectorAll('.nav-links>.nl-item>.nl-btn,.nav-links>a.nl-btn').forEach(b=>{const t=b.textContent.trim().toLowerCase();if((company&&t.startsWith('company'))||(blog&&t==='blog')||(cat&&t.startsWith('checkups')))b.classList.add('on')});
 })();
 
-/* ── inject shared SVG icon sprite ── */
-(()=>{const s=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.3.3 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></symbol>
-<symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.28"/></symbol>
-<symbol id="i-droplet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
-<symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
-<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
-<symbol id="i-award" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></symbol>
-<symbol id="i-bone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5z"/></symbol>
-<symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
-<symbol id="i-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
-<symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
-<symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
-<symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
-<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-<symbol id="i-usercheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
-<symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
-<symbol id="i-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
-<symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
-<symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
-<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
-<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-<symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
-<symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
-<symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
-<symbol id="i-star" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></symbol>
-<symbol id="i-fb" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></symbol>
-<symbol id="i-ig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></symbol>
-<symbol id="i-in" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></symbol>
-<symbol id="i-wa" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></symbol>
-</defs></svg>`;const d=document.createElement('div');d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';d.setAttribute('aria-hidden','true');d.innerHTML=s;document.body.insertBefore(d,document.body.firstChild)})();
+/* ---------- mobile menu ---------- */
+window.toggleMenu=function(){const m=$('mmenu'),b=$('burger');if(!m)return;const on=!m.classList.contains('on');m.classList.toggle('on',on);if(b){b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)}lock('menu',on)};
+window.closeMenu=function(){const m=$('mmenu'),b=$('burger');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');if(b){b.classList.remove('on');b.setAttribute('aria-expanded','false')}lock('menu',false);setTimeout(()=>{const x=$('mmBrowse');if(x&&x._reset)x._reset()},300)};
+d.addEventListener('click',e=>{const a=e.target.closest('#mmenu a');if(a&&!a.getAttribute('href').startsWith('#'))closeMenu()});
+
+/* ---------- toast ---------- */
+function toast(m){let t=$('toast');if(!t){t=d.createElement('div');t.className='toast';t.id='toast';d.body.appendChild(t)}
+  if(!t.querySelector('span'))t.innerHTML=ico('i-check')+'<span></span>';
+  t.querySelector('span').textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2300)}
+window.__toast=toast;
+
+/* ═══ CATALOG ═══ */
+const AREAS=[
+  ['Blood count',/blood count|cbc|hemogram|haemogram|blood health|anemia|anaemia/i,'i-droplet'],
+  ['Liver',/liver|\blft\b/i,'i-scan'],
+  ['Kidney',/kidney|renal|\bkft\b/i,'i-scan'],
+  ['Heart & lipids',/lipid|heart risk|cholesterol/i,'i-heart'],
+  ['Cardiac markers',/cardiac/i,'i-heart'],
+  ['Diabetes',/diab|glucose|sugar|insulin|hba1c|c-peptide/i,'i-droplet'],
+  ['Thyroid',/thyroid/i,'i-gauge'],
+  ['Vitamins',/vitamin/i,'i-leaf'],
+  ['Iron',/iron/i,'i-activity'],
+  ['Bone & minerals',/bone/i,'i-bone'],
+  ['Arthritis',/arthrit/i,'i-bone'],
+  ['Cancer markers',/cancer/i,'i-shield'],
+  ['Hormones',/hormon|testoster|estrogen|prolactin/i,'i-scale'],
+  ['Sexual health',/\bstd\b|sexual/i,'i-shield'],
+  ['Pancreas',/pancrea|amylase|lipase/i,'i-activity'],
+  ['Immunity & allergy',/immun|allerg/i,'i-shield'],
+  ['Urine',/urin/i,'i-flask']
+];
+const SEC_ICONS=['i-shield','i-users','i-calendar','i-heart','i-activity','i-leaf','i-home','i-award','i-scan'];
+const TAB_COLORS=['#10b981','#0ea5e9','#f59e0b','#8b5cf6','#ef4444','#14b8a6','#ec4899','#f97316','#6366f1','#059669'];
+const MX_ICONS=['i-shield','i-heart','i-droplet','i-gauge','i-activity','i-bone','i-scan','i-moon','i-scale','i-leaf','i-award','i-usercheck','i-star','i-home'];
+
+function priceInfo(offer,seed){const pcts=[72,68,65,62,70,60,66],off=pcts[seed%pcts.length];return{was:Math.round(offer/(1-off/100)/10)*10,off}}
+function reportsWithin(offer){return offer>=3000?'6 hours':offer>=1500?'12 hours':'24 hours'}
+function splitName(t){const n=fix(t.name||t),i=n.lastIndexOf(' - '),tail=n.slice(i+3);return i>0&&tail.length<40&&(tail.split('(').length===tail.split(')').length)?[n.slice(0,i),tail]:[n,'']}
+function compName(c){return fix(String(c.test||'').split('(')[0].replace(/\s+-\s+.*$/,'').trim())}
+function paramsOf(c){const m=String(c.test||'').match(/\(([\s\S]*)\)/);if(m)return m[1].split(',').map(x=>fix(x.trim())).filter(Boolean);const dash=String(c.test||'').split(/\s+-\s+/);return dash.length>1?[fix(dash.slice(1).join(' - ').trim())]:[]}
+function paramCount(p){return (p.components||[]).reduce((a,c)=>a+(c.params||paramsOf(c).length||0),0)}
+function testsLabel(p){return (p.claimed_tests||'').replace(/\bTest\b/i,'tests').trim()||paramCount(p)+' tests'}
+function areasOf(p){const out=[];(p.components||[]).forEach(c=>{const n=compName(c);AREAS.forEach(a=>{if(a[1].test(n)&&!out.includes(a[0]))out.push(a[0])})});return out}
+function hasArea(p,name){return areasOf(p).includes(name)}
+function aboutParts(p){const a=String(p.about||'').trim();if(!a)return{lead:'',more:''};const m=a.match(/^[\s\S]+?[.](?=\s|$)/);const lead=(m?m[0]:a).trim();return{lead,more:a.slice(lead.length).trim()}}
+
+let CAT=null,catP=null;
+function catalog(){
+  if(catP)return catP;
+  catP=fetch(url('assets/data/catalog.json')).then(r=>{if(!r.ok)throw new Error('catalog '+r.status);return r.json()}).then(data=>{
+    const SECTIONS=data.sections.map(s=>{const title=s.title||s.section;return{id:s.id,title,short:title.replace(/Packages?/i,'').trim()}});
+    const PKGS=[];data.sections.forEach(s=>{const title=s.title||s.section,short=title.replace(/Packages?/i,'').trim();(s.packages||[]).forEach(p=>PKGS.push(Object.assign({},p,{section_id:s.id,section_title:title,section_short:short})))});
+    const TESTS=(data.tests||[]).filter(t=>t.status!=='Inactive'&&t.offer_price);
+    const dmap={};TESTS.forEach(t=>{const k=t.department||'Other';(dmap[k]=dmap[k]||[]).push(t)});
+    const DEPTS=Object.keys(dmap).sort().map(name=>({name,tests:dmap[name]}));
+    const SYN=[[/diab|hba1c|glucose|sugar/,'diabetes sugar blood sugar hba1c glucose'],[/lipid|cholesterol|triglyc/,'cholesterol lipid heart cardiac triglycerides'],[/thyroid|tsh|\bt3\b|\bt4\b/,'thyroid tsh t3 t4'],[/vitamin ?d|25.?oh/,'vitamin d bone'],[/b12|cobalamin/,'vitamin b12 fatigue'],[/haemogram|hemogram|\bcbc\b|complete blood/,'cbc blood count anemia'],[/creatinine|urea|\bkft\b|renal/,'kidney renal kft creatinine'],[/sgpt|sgot|bilirubin|\blft\b/,'liver lft'],[/prostate|\bpsa\b/,'prostate men'],[/testoster|estrogen|prolactin|\bpcod\b|\bpcos\b/,'hormone hormonal women pcos'],[/uric/,'uric acid gout'],[/hiv|hbsag|vdrl/,'std infection']];
+    const syn=s=>{const l=s.toLowerCase();return SYN.filter(x=>x[0].test(l)).map(x=>x[1]).join(' ')};
+    PKGS.forEach(p=>{const raw=fix(p.name+' '+p.section_title+' '+(p.about||'')+' '+(p.claimed_tests||'')+' '+(p.components||[]).map(c=>c.test).join(' '));p._hay=(raw+' '+syn(raw)).toLowerCase()});
+    TESTS.forEach(t=>{const raw=fix(t.name+' '+(t.profile||'')+' '+(t.department||'')+' '+(t.sample||''));t._hay=(raw+' '+syn(raw)).toLowerCase()});
+    CAT={SECTIONS,PKGS,TESTS,DEPTS,inr,esc,fix,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,aboutParts,AREAS,
+      pkg:n=>PKGS.find(p=>p.num==n),test:c=>TESTS.find(t=>(t.code||t.name)==c)};
+    window.CATALOG=CAT;
+    return CAT;
+  });
+  catP.catch(e=>console.error('Catalog failed to load',e));
+  return catP;
+}
+
+/* ═══ HEADER MEGA-MENU — category rail + Healthians-style list (rail is painted once per segment, so it scrolls freely) ═══ */
+function buildMega(C){
+  const box=$('megaCk');if(!box)return;
+  const st={seg:'chk',cat:0};let intent;
+  box.innerHTML=`<div class="mx-seg"><button type="button" class="on" data-seg="chk">${ico('i-shield')}Health Checkups</button><button type="button" data-seg="lab">${ico('i-droplet')}Lab Tests</button></div>
+    <div class="mx-body"><div class="mx-rail" role="listbox" aria-label="Categories"></div><div class="mx-panel"></div></div>
+    <div class="mx-foot"><a href="${url('pages/full-body-checkup.html')}">Full Body Checkup</a><a href="${url('pages/offers.html')}">Offers &amp; Packages</a><a href="${url('pages/bmi-calculator.html')}">BMI Calculator</a><a class="mx-foot-all" href="${url('pages/catalog.html')}">Browse full catalog →</a></div>`;
+  const rail=box.querySelector('.mx-rail'),panel=box.querySelector('.mx-panel');
+  const cats=()=>st.seg==='chk'?C.SECTIONS.map((s,i)=>({label:s.short,count:C.PKGS.filter(p=>p.section_id==s.id).length,i})):C.DEPTS.map((x,i)=>({label:x.name,count:x.tests.length,i}));
+  function paintRail(){
+    rail.innerHTML=cats().map(c=>`<button type="button" role="option" class="mx-cat${c.i===st.cat?' on':''}" data-i="${c.i}" style="--tc:${TAB_COLORS[c.i%TAB_COLORS.length]}"><span class="mxc-ic">${ico(MX_ICONS[c.i%MX_ICONS.length])}</span><span class="mxc-n"><span>${esc(c.label)}</span><span class="mxc-c">${c.count} ${st.seg==='chk'?'packages':'tests'}</span></span>${ico('i-arrow','mxc-chev')}</button>`).join('');
+    rail.scrollTop=0;
+  }
+  function paintPanel(){
+    let title,sub,href,links;
+    if(st.seg==='chk'){const s=C.SECTIONS[st.cat],list=C.PKGS.filter(p=>p.section_id==s.id);title=s.title;sub=list.length+' packages';href=url('pages/catalog.html?section='+s.id);
+      links=list.map(p=>`<a class="mx-link" href="${url('pages/catalog.html?pkg='+p.num)}">${esc(p.name)} <small>${esc(testsLabel(p))}</small></a>`)}
+    else{const x=C.DEPTS[st.cat];title=x.name;sub=x.tests.length+' tests';href=url('pages/catalog.html?dept='+encodeURIComponent(x.name));
+      links=x.tests.slice(0,36).map(t=>{const [n,smp]=splitName(t);return `<a class="mx-link" href="${url('pages/catalog.html?test='+encodeURIComponent(t.code||t.name))}">${esc(n)}${smp?` <small>${esc(smp)}</small>`:''}</a>`})}
+    panel.innerHTML=`<div class="mx-phead"><div><b>${esc(title)}</b><small>${sub}</small></div><a class="mx-viewall" href="${href}">View all ${ico('i-arrow')}</a></div><div class="mx-list">${links.join('')}</div>`;
+    panel.scrollTop=0;
+  }
+  function select(i){if(i===st.cat)return;st.cat=i;rail.querySelectorAll('.mx-cat').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));paintPanel()}
+  rail.addEventListener('mouseover',e=>{const b=e.target.closest('.mx-cat');if(!b)return;clearTimeout(intent);intent=setTimeout(()=>select(+b.dataset.i),70)});
+  rail.addEventListener('mouseleave',()=>clearTimeout(intent));
+  rail.addEventListener('click',e=>{const b=e.target.closest('.mx-cat');if(b)select(+b.dataset.i)});
+  rail.addEventListener('focusin',e=>{const b=e.target.closest('.mx-cat');if(b)select(+b.dataset.i)});
+  box.querySelectorAll('.mx-seg button').forEach(b=>b.addEventListener('click',()=>{if(st.seg===b.dataset.seg)return;st.seg=b.dataset.seg;st.cat=0;box.querySelectorAll('.mx-seg button').forEach(x=>x.classList.toggle('on',x===b));paintRail();paintPanel()}));
+  paintRail();paintPanel();
+}
+
+/* ═══ MOBILE DOUBLE-NAV: segment → category → items ═══ */
+function buildMobileNav(C){
+  const box=$('mmBrowse');if(!box)return;let seg='chk';
+  const cats=()=>seg==='chk'?C.SECTIONS.map((s,i)=>({label:s.short,count:C.PKGS.filter(p=>p.section_id==s.id).length,i})):C.DEPTS.map((x,i)=>({label:x.name,count:x.tests.length,i}));
+  function itemsFor(i){
+    if(seg==='chk'){const s=C.SECTIONS[i];const l=C.PKGS.filter(p=>p.section_id==s.id);return{title:s.short,all:l.length,href:url('pages/catalog.html?section='+s.id),items:l.map(p=>({href:url('pages/catalog.html?pkg='+p.num),name:p.name,sub:testsLabel(p),ic:'i-shield'}))}}
+    const x=C.DEPTS[i];return{title:x.name,all:x.tests.length,href:url('pages/catalog.html?dept='+encodeURIComponent(x.name)),items:x.tests.slice(0,20).map(t=>({href:url('pages/catalog.html?test='+encodeURIComponent(t.code||t.name)),name:splitName(t)[0],sub:t.sample||x.name,ic:'i-droplet'}))};
+  }
+  box.innerHTML=`<div class="mmb-seg" id="mmbSeg"><button type="button" data-seg="chk" class="on">${ico('i-shield')}Health Checkups</button><button type="button" data-seg="lab">${ico('i-droplet')}Lab Tests</button></div><div class="mmb-track"><div class="mmb-cats" id="mmbCats"></div><div class="mmb-p2" id="mmbP2" hidden></div></div>`;
+  const catsEl=$('mmbCats'),p2=$('mmbP2'),sc=()=>box.closest('.mm-scroll');
+  function paintCats(){catsEl.innerHTML=cats().map(c=>`<button type="button" class="mmb-cat" data-i="${c.i}" style="--tc:${TAB_COLORS[c.i%TAB_COLORS.length]}"><span class="mmc-ic">${ico(MX_ICONS[c.i%MX_ICONS.length])}</span><span class="mmc-n"><span>${esc(c.label)}</span><span class="mmc-c">${c.count} ${seg==='chk'?'packages':'tests'}</span></span>${ico('i-arrow','mmc-chev')}</button>`).join('');catsEl.querySelectorAll('.mmb-cat').forEach(b=>b.addEventListener('click',()=>openL2(+b.dataset.i)))}
+  function backL1(){p2.hidden=true;catsEl.classList.remove('hide');if(sc())sc().scrollTop=0}
+  function openL2(i){const pd=itemsFor(i);p2.innerHTML=`<button class="mmb-back" type="button">${ico('i-arrow')}All ${seg==='chk'?'categories':'departments'}</button><div class="mmb-l2h"><b>${esc(pd.title)}</b><a href="${pd.href}">View all ${pd.all} →</a></div><div class="mmb-items">${pd.items.map(it=>`<a class="mmb-item" href="${it.href}"><span class="mi-ic">${ico(it.ic)}</span><span class="mi-t"><b>${esc(it.name)}</b><span>${esc(it.sub)}</span></span></a>`).join('')}</div>`;catsEl.classList.add('hide');p2.hidden=false;p2.querySelector('.mmb-back').addEventListener('click',backL1);if(sc())sc().scrollTop=0}
+  $('mmbSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{seg=b.dataset.seg;$('mmbSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));backL1();paintCats()}));
+  box._reset=backL1;paintCats();
+}
+
+/* ═══ CART ═══ */
+const CART_KEY='biocity_cart_v4';
+const Cart={
+  items:(()=>{try{return JSON.parse(localStorage.getItem(CART_KEY)||'[]')}catch(e){return[]}})(),
+  listeners:[],
+  save(){try{localStorage.setItem(CART_KEY,JSON.stringify(this.items))}catch(e){}this.render();this.listeners.forEach(f=>f())},
+  has(k){return this.items.some(i=>i.key===k)},
+  add(it){if(this.has(it.key)){toast('Already in your cart');return false}this.items.push(it);this.save();toast(it.name.slice(0,30)+' added to cart');const b=$('cartBtn');if(b&&b.animate)b.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:340});return true},
+  remove(k){this.items=this.items.filter(i=>i.key!==k);this.save()},
+  open(){ensureCart();$('cartDw').classList.add('on');$('cartOv').classList.add('on');lock('cart',true);this.render();setTimeout(()=>{const x=$('cartDw').querySelector('button');if(x)x.focus()},60)},
+  close(){const w=$('cartDw');if(!w||!w.classList.contains('on'))return;w.classList.remove('on');$('cartOv').classList.remove('on');lock('cart',false)},
+  total(){return this.items.reduce((a,i)=>a+(+i.price||0),0)},
+  saved(){return this.items.reduce((a,i)=>a+((+i.was||+i.price||0)-(+i.price||0)),0)},
+  checkout(){if(!this.items.length)return;this.close();openModal('Cart ('+this.items.length+' item'+(this.items.length>1?'s':'')+' · '+inr(this.total())+')')},
+  render(){
+    const n=this.items.length,b=$('cartBadge');if(b){b.textContent=n;b.classList.toggle('on',n>0)}
+    const box=$('cartItems');if(!box)return;
+    box.innerHTML=n?this.items.map(i=>`<div class="cart-item"><div class="ci-tx"><b>${esc(i.name)}</b><span>${esc(i.sub||'')}</span><br><button class="cart-rm" type="button" data-k="${esc(i.key)}">Remove</button></div><div class="ci-pr">${inr(i.price)}</div></div>`).join(''):'<div class="cart-empty">Your cart is empty.<br>Add a checkup or test to get started.</div>';
+    box.querySelectorAll('.cart-rm').forEach(x=>x.addEventListener('click',()=>this.remove(x.dataset.k)));
+    $('cartCo').disabled=!n;
+    $('cartTot').innerHTML=inr(this.total())+(this.saved()>0?` <span class="sv">You save ${inr(this.saved())}</span>`:'');
+  }
+};
+function ensureCart(){
+  if($('cartDw'))return;
+  d.body.insertAdjacentHTML('beforeend',`<div class="cart-ov" id="cartOv"></div><aside class="cart-dw" id="cartDw" aria-label="Cart" role="dialog" aria-modal="true"><div class="cart-hd"><h3>Your Cart</h3><button class="mod-x" type="button" style="position:static" aria-label="Close cart">${ico('i-x')}</button></div><div class="cart-items" id="cartItems"></div><div class="cart-ft"><div class="cart-tot"><span>Total</span><span id="cartTot">₹0</span></div><button class="cart-co" id="cartCo" type="button">Proceed to Book</button></div></aside>`);
+  $('cartOv').addEventListener('click',()=>Cart.close());$('cartDw').querySelector('.cart-hd button').addEventListener('click',()=>Cart.close());$('cartCo').addEventListener('click',()=>Cart.checkout());
+}
+window.Cart=Cart;
+const keyP=p=>'p'+p.num,keyT=t=>'t'+(t.code||t.name);
+function addPkg(num){const p=CAT&&CAT.pkg(num);if(!p)return;Cart.add({key:keyP(p),type:'package',name:p.name,sub:testsLabel(p)+' · '+p.section_title,price:p.offer_price,was:priceInfo(p.offer_price,p.num).was})}
+function addTest(code){const t=CAT&&CAT.test(code);if(!t)return;Cart.add({key:keyT(t),type:'test',name:fix(t.name),sub:t.department||'Lab test',price:t.offer_price||0,was:t.mrp||t.offer_price||0})}
+
+/* ═══ BOOKING MODAL ═══ */
+let modReturn=null;
+function fillModalOptions(C){
+  const s=$('modPkg');if(!s)return;
+  const keep=['Custom / Prescription'];
+  const prev=C.PKGS.filter(p=>p.section_id==1);
+  s.innerHTML='<option value="">Select package</option>'+prev.map(p=>`<option value="p${p.num}">${esc(p.name)} — ${inr(p.offer_price)}</option>`).join('')+'<option value="other">Other package / lab test</option>'+keep.map(k=>`<option value="custom">${k}</option>`).join('');
+}
+function showModalSummary(p){
+  const box=$('modPkgInfo');if(!box)return;
+  if(!p){box.hidden=true;return}
+  $('modPkgName').textContent=p.name;$('modPkgPrice').textContent=inr(p.offer_price);
+  const ul=$('modTests');ul.innerHTML=(p.components||[]).slice(0,6).map(c=>`<li>${ico('i-check')}<span>${esc(compName(c))}${c.params?' — '+c.params+' params':''}</span></li>`).join('')+((p.components||[]).length>6?`<li>${ico('i-check')}<span>+${p.components.length-6} more panels</span></li>`:'');
+  const bl=$('modBlog');if(bl)bl.setAttribute('href',url('pages/catalog.html?pkg='+p.num));
+  box.hidden=false;
+}
+function openModal(name){
+  const m=$('modal');if(!m)return;
+  modReturn=d.activeElement;m.classList.add('on');lock('modal',true);
+  const s=$('modPkg');let p=null;
+  if(name&&CAT){p=CAT.PKGS.find(x=>x.name===name)||CAT.PKGS.find(x=>x.name.toLowerCase().startsWith(String(name).toLowerCase()));}
+  if(s){
+    [...s.querySelectorAll('option[data-tmp]')].forEach(o=>o.remove());
+    if(p&&s.querySelector(`option[value="p${p.num}"]`))s.value='p'+p.num;
+    else if(name){const o=d.createElement('option');o.dataset.tmp='1';o.value='tmp';o.textContent=p?p.name+' — '+inr(p.offer_price):String(name);s.insertBefore(o,s.options[1]||null);s.value='tmp'}
+    else s.value='';
+  }
+  showModalSummary(p);
+  setTimeout(()=>{const f=m.querySelector('input');if(f)f.focus()},80);
+}
+function closeModal(){const m=$('modal');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');lock('modal',false);if(modReturn&&modReturn.focus)modReturn.focus()}
+window.openModal=openModal;window.closeModal=closeModal;
+window.onModPkgChange=function(){const s=$('modPkg');if(!s||!CAT)return;const v=s.value;showModalSummary(v&&v[0]==='p'?CAT.pkg(v.slice(1)):null)};
+window.submitForm=function(e){e.preventDefault();const b=$('mGoBtn');if(!b)return;const t=b.textContent;b.textContent='Confirmed! ✓';b.style.background='var(--accentH)';if(window.gtag)gtag('event','generate_lead');setTimeout(()=>{closeModal();b.textContent=t;b.style.background='';e.target.reset();showModalSummary(null)},2400)};
+(function(){const m=$('modal');if(!m)return;m.addEventListener('click',e=>{if(e.target===m)closeModal()});m.addEventListener('keydown',e=>{if(e.key==='Tab')trap(m.querySelector('.mod'),e)})})();
+
+/* ═══ PACKAGE / TEST POPUP (about · every parameter · prep · up-sell · cross-sell) ═══ */
+const CROSS=[43,39,34,44,41,31,37,36];
+const LADDER={1:2,2:3,3:4,4:5,9:10,18:19,28:29,29:30,32:31,23:25,25:26};
+const LADDER_TARGETED=/kids|school|teen|college|young|senior|women|men'?s|pregnan|newly|parents|couple/i;
+let pkmReturn=null;
+function ensurePkm(){
+  if($('pkm'))return $('pkm');
+  d.body.insertAdjacentHTML('beforeend',`<div class="pkm" id="pkm" role="dialog" aria-modal="true" aria-labelledby="pkmTitle" aria-hidden="true"><div class="pkm-card" id="pkmCard"></div></div>`);
+  const m=$('pkm');
+  m.addEventListener('click',e=>{if(e.target===m)Pkg.close()});
+  m.addEventListener('keydown',e=>{if(e.key==='Tab')trap($('pkmCard'),e)});
+  return m;
+}
+d.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v;
+  if(a==='close')Pkg.close();
+  else if(a==='more'){const pn=t.closest('.pkm-panel');pn.classList.toggle('open');t.textContent=pn.classList.contains('open')?'Show less':t.dataset.label}
+  else if(a==='about'){const mo=t.closest('.pkm-about').querySelector('.more');mo.hidden=!mo.hidden;t.setAttribute('aria-expanded',!mo.hidden);t.firstChild.textContent=mo.hidden?'Read full overview ':'Show less '}
+  else if(a==='addp'){addPkg(v);syncAddButtons()}
+  else if(a==='addt'){addTest(v);syncAddButtons()}
+  else if(a==='openp')Pkg.open(v);
+  else if(a==='opent')Pkg.openTest(v);
+  else if(a==='book'){Pkg.close();openModal(t.dataset.name)}
+});
+function syncAddButtons(){
+  if(!CAT)return;
+  d.querySelectorAll('[data-act="addp"],[data-act="addt"]').forEach(b=>{const p=b.dataset.act==='addp'?CAT.pkg(b.dataset.v):CAT.test(b.dataset.v);if(!p)return;const inC=Cart.has(b.dataset.act==='addp'?keyP(p):keyT(p));b.classList.toggle('in',inC);if(b.classList.contains('pkm-add'))b.innerHTML=inC?ico('i-check')+'Added to cart':ico('i-cart')+'Add to cart';else b.textContent=inC?'✓ Added':'Add'});
+}
+function showPkm(html){
+  const m=ensurePkm();$('pkmCard').innerHTML=html;
+  if(!m.classList.contains('on')){pkmReturn=d.activeElement;m.classList.add('on');m.setAttribute('aria-hidden','false');lock('pkm',true)}
+  const b=$('pkmCard').querySelector('.pkm-body');if(b)b.scrollTop=0;
+  syncAddButtons();
+  setTimeout(()=>{const x=$('pkmCard').querySelector('.pkm-x');if(x)x.focus({preventScroll:true})},60);
+}
+function upsellFor(p){
+  const pc=paramCount(p);
+  const up=LADDER[p.num]?CAT.pkg(LADDER[p.num]):CAT.PKGS.filter(x=>x.section_id==p.section_id&&x.num!==p.num&&x.offer_price>p.offer_price&&paramCount(x)>pc&&!LADDER_TARGETED.test(x.name)).sort((a,b)=>a.offer_price-b.offer_price)[0];
+  const covered=new Set(areasOf(p));
+  const pool=CROSS.map(n=>CAT.pkg(n)).filter(x=>x&&x.num!==p.num&&(!up||x.num!==up.num));
+  const fresh=pool.filter(x=>areasOf(x).some(a=>!covered.has(a)));
+  const sib=CAT.PKGS.filter(x=>x.section_id==p.section_id&&x.num!==p.num&&(!up||x.num!==up.num)&&!fresh.includes(x)&&!LADDER_TARGETED.test(x.name)).sort((a,b)=>Math.abs(a.offer_price-p.offer_price)-Math.abs(b.offer_price-p.offer_price));
+  return{up,cross:fresh.concat(sib).slice(0,3)};
+}
+function xsCard(x,label){return `<div class="pkm-xs"><small>${label}</small><b>${esc(x.name)}</b><span>${esc(testsLabel(x))} · ${esc(x.section_short)}</span><div class="xs-row"><span class="xs-pr">${inr(x.offer_price)}</span><span class="xs-btns"><button type="button" data-act="openp" data-v="${x.num}">View</button><button type="button" class="add" data-act="addp" data-v="${x.num}">Add</button></span></div></div>`}
+function recoHTML(p){
+  const {up,cross}=upsellFor(p);let h='';
+  if(up){const extra=paramCount(up)-paramCount(p),diff=up.offer_price-p.offer_price,newA=areasOf(up).filter(a=>!areasOf(p).includes(a));
+    h+=`<div class="pkm-up"><span class="u-ic">${ico('i-trend')}</span><span class="u-tx"><small>Upgrade &amp; check more</small><b>${esc(up.name)} — ${inr(up.offer_price)}</b><span>+${extra} more parameters${newA.length?' incl. '+esc(newA.slice(0,3).join(', ').toLowerCase()):''} for just ${inr(diff)} more.</span></span><button type="button" data-act="openp" data-v="${up.num}">See upgrade</button></div>`}
+  if(cross.length)h+=`<div class="pkm-sh" style="margin-top:6px"><h4>Frequently added together</h4><span>Complete your picture</span></div><div class="pkm-x-sell">${cross.map(x=>xsCard(x,areasOf(x).find(a=>!areasOf(p).includes(a))||x.section_short)).join('')}</div>`;
+  return h;
+}
+function pkgParts(p){
+  const {off}=priceInfo(p.offer_price,p.num),pc=paramCount(p),ab=aboutParts(p),areas=areasOf(p),comps=p.components||[];
+  const fasting=areas.some(a=>a==='Heart & lipids'||a==='Diabetes'),urine=areas.includes('Urine');
+  const panels=comps.map((c,i)=>{const ps=paramsOf(c),n=c.params||ps.length||1,cut=8;
+    return `<div class="pkm-panel"><div class="pkm-ph"><span class="pkm-n">${i+1}</span><b>${esc(compName(c))}</b><em>${n} ${n===1?'test':'tests'}</em></div>${ps.length?`<ul class="pkm-pl">${ps.map((x,j)=>`<li${j>=cut?' class="x"':''}>${esc(x)}</li>`).join('')}</ul>${ps.length>cut?`<button type="button" class="pkm-more" data-act="more" data-label="+${ps.length-cut} more">+${ps.length-cut} more</button>`:''}`:''}</div>`}).join('');
+  return{
+    chips:`<div class="pkm-chips"><span class="pkm-chip">${ico('i-activity')}${esc(testsLabel(p))}</span><span class="pkm-chip">${ico('i-file')}${comps.length} panels</span><span class="pkm-chip">${ico('i-clock')}Reports in ${reportsWithin(p.offer_price)}</span><span class="pkm-chip">${ico('i-home')}Free home collection</span><span class="pkm-chip off">${off}% OFF</span></div>`,
+    about:ab.lead?`<div class="pkm-about"><p class="lead">${esc(ab.lead)}</p>${ab.more?`<p class="more" hidden>${esc(ab.more)}</p><button type="button" class="pkm-toggle" data-act="about" aria-expanded="false">Read full overview ${ico('i-chevron')}</button>`:''}${areas.length?`<div class="pkm-detects">${areas.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}</div>`:'',
+    panels:`<div class="pkm-sh"><h4>Tests included</h4><span>${comps.length} panels · ${pc} parameters</span></div><div class="pkm-grid">${panels||'<p class="pkm-pi">Full panel details are shared on booking.</p>'}</div>`,
+    prep:`<div class="pkm-sh"><h4>Preparation &amp; collection</h4><span>NABL-accredited lab</span></div>
+          <div class="pkm-prep">
+            <div class="pkm-pi"><span class="i">${ico('i-clock')}</span><div><b>${fasting?'8–12 hrs fasting':'Fasting as advised'}</b><span>${fasting?'Overnight fast recommended — water is fine.':'We confirm any preparation on your booking call.'}</span></div></div>
+            <div class="pkm-pi"><span class="i">${ico('i-flask')}</span><div><b>${urine?'Blood + urine sample':'Blood sample'}</b><span>Collected at home by a certified phlebotomist.</span></div></div>
+            <div class="pkm-pi"><span class="i">${ico('i-file')}</span><div><b>Reports in ${reportsWithin(p.offer_price)}</b><span>Digital report on email &amp; WhatsApp.</span></div></div>
+            <div class="pkm-pi"><span class="i">${ico('i-usercheck')}</span><div><b>Expert guidance</b><span>Free walk-through of your results.</span></div></div>
+          </div>`
+  };
+}
+const Pkg={
+  open(num){
+    catalog().then(C=>{
+      const p=C.pkg(num);if(!p)return;
+      const {was}=priceInfo(p.offer_price,p.num),x=pkgParts(p);
+      showPkm(`<div class="pkm-head"><span class="pkm-eye">${esc(p.section_title)}</span><h3 id="pkmTitle">${esc(p.name)}</h3>${x.chips}
+        <button class="pkm-x" type="button" data-act="close" aria-label="Close details">${ico('i-x')}</button></div>
+        <div class="pkm-body">${x.about}${x.panels}${x.prep}${recoHTML(p)}<a class="pkm-full" href="${url('pages/catalog.html?pkg='+p.num)}">Open full package page ${ico('i-arrow')}</a></div>
+        <div class="pkm-foot"><div class="pkm-price"><small>Inclusive price</small><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
+          <div class="pkm-acts"><button type="button" class="pkm-add" data-act="addp" data-v="${p.num}">${ico('i-cart')}Add to cart</button><button type="button" class="pkm-book" data-act="book" data-name="${esc(p.name)}">Book now ${ico('i-arrow')}</button></div></div>`);
+      if(window.gtag)gtag('event','view_item',{item_name:p.name});
+    });
+  },
+  openTest(code){
+    catalog().then(C=>{
+      const t=C.test(code);if(!t)return;
+      const off=t.offer_price||0,mrp=t.mrp||off,pct=mrp>off?Math.round((1-off/mrp)*100):0,name=fix(t.name);
+      const prof=String(t.profile||'').toLowerCase(),kw=prof.split(/[\s/()]+/).filter(w=>w.length>3);
+      const pk=C.PKGS.filter(p=>kw.length&&(p.components||[]).some(c=>kw.some(w=>compName(c).toLowerCase().includes(w)))).sort((a,b)=>a.offer_price-b.offer_price).slice(0,2);
+      const rel=C.TESTS.filter(x=>x!==t&&x.profile&&x.profile===t.profile).slice(0,3);
+      const cross=pk.map(p=>xsCard(p,'Save with a package')).join('')+rel.map(x=>`<div class="pkm-xs"><small>${esc(x.profile)}</small><b>${esc(splitName(x)[0])}</b><span>${esc(x.sample||x.department||'')}</span><div class="xs-row"><span class="xs-pr">${inr(x.offer_price)}</span><span class="xs-btns"><button type="button" data-act="opent" data-v="${esc(x.code||x.name)}">View</button><button type="button" class="add" data-act="addt" data-v="${esc(x.code||x.name)}">Add</button></span></div></div>`).join('');
+      showPkm(`<div class="pkm-head"><span class="pkm-eye">${esc(t.department||'Lab test')}</span><h3 id="pkmTitle">${esc(name)}</h3>
+        <div class="pkm-chips"><span class="pkm-chip">${ico('i-flask')}${esc(t.sample||'Blood')}</span><span class="pkm-chip">${ico('i-clock')}Reports ${esc(t.tat||'24-48 hrs')}</span><span class="pkm-chip">${ico('i-home')}Free home collection</span>${pct?`<span class="pkm-chip off">${pct}% OFF</span>`:''}</div>
+        <button class="pkm-x" type="button" data-act="close" aria-label="Close details">${ico('i-x')}</button></div>
+        <div class="pkm-body">
+          <div class="pkm-about"><p class="lead">${t.profile?`Part of our <b>${esc(t.profile)}</b> panel in ${esc(t.department||'the lab')}.`:`An individual ${esc(t.department||'lab')} test.`} Processed on a ${esc(t.machine||'fully automated analyser')}${t.nabl==='Yes'?' within our NABL-accredited scope':''}.</p></div>
+          <div class="pkm-sh"><h4>Preparation &amp; collection</h4><span>Home sample collection</span></div>
+          <div class="pkm-prep">
+            <div class="pkm-pi"><span class="i">${ico('i-clock')}</span><div><b>${/yes/i.test(t.fasting||'')?'Fasting required':'No fasting needed'}</b><span>${esc(t.special||(/yes/i.test(t.fasting||'')?'Overnight fast — water is fine.':'Eat and drink normally before your sample.'))}</span></div></div>
+            <div class="pkm-pi"><span class="i">${ico('i-flask')}</span><div><b>${esc(t.sample||'Blood sample')}</b><span>Collected at home by a certified phlebotomist.</span></div></div>
+            <div class="pkm-pi"><span class="i">${ico('i-file')}</span><div><b>Reports ${esc(t.tat||'24-48 hrs')}</b><span>Digital report on email &amp; WhatsApp.</span></div></div>
+          </div>
+          ${cross?`<div class="pkm-sh"><h4>You may also need</h4><span>Recommended with this test</span></div><div class="pkm-x-sell">${cross}</div>`:''}
+        </div>
+        <div class="pkm-foot"><div class="pkm-price"><small>Inclusive price</small><span class="now">${inr(off)}</span>${mrp>off?`<span class="was">${inr(mrp)}</span>`:''}</div>
+          <div class="pkm-acts"><button type="button" class="pkm-add" data-act="addt" data-v="${esc(t.code||t.name)}">${ico('i-cart')}Add to cart</button><button type="button" class="pkm-book" data-act="book" data-name="${esc(name)}">Book now ${ico('i-arrow')}</button></div></div>`);
+    });
+  },
+  close(){const m=$('pkm');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');m.setAttribute('aria-hidden','true');lock('pkm',false);if(pkmReturn&&pkmReturn.focus)pkmReturn.focus({preventScroll:true})},
+  addPkg,addTest,recoHTML:p=>recoHTML(p),parts:p=>pkgParts(p),sync:()=>syncAddButtons()
+};
+window.Pkg=Pkg;
+window.Detail={openPkg:n=>Pkg.open(n),openTest:c=>Pkg.openTest(c),addPkg,addTest,close:()=>Pkg.close()};
+Cart.listeners.push(syncAddButtons);
+
+/* ═══ CATALOG-DRIVEN PACKAGE GRIDS + PRICE SYNC (single source of truth: catalog.json) ═══ */
+function bpkHTML(p,i,star){
+  const {was,off}=priceInfo(p.offer_price,p.num),comps=p.components||[],inC=Cart.has(keyP(p));
+  return `<article class="bpk${star?' star':''}"><div class="bpk-top"><span class="bpk-ic">${ico(SEC_ICONS[i%SEC_ICONS.length])}</span>${star?'<span class="bpk-badge">Popular</span>':`<span class="bpk-badge o">${off}% off</span>`}</div>
+    <h3>${esc(p.name)}</h3><div class="bpk-meta"><span>${ico('i-activity')}${esc(testsLabel(p))}</span><span>${ico('i-clock')}${reportsWithin(p.offer_price)}</span></div>
+    <ul class="bpk-li">${comps.slice(0,4).map(c=>`<li>${ico('i-check')}${esc(compName(c))}</li>`).join('')}${comps.length>4?`<li class="more">+${comps.length-4} more panels</li>`:''}</ul>
+    <div class="bpk-pr"><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span><span class="off">Save ${off}%</span></div>
+    <div class="bpk-btns"><button type="button" class="v" data-open="${p.num}">View details</button><button type="button" class="b${inC?' in':''}" data-add="${p.num}">${inC?'✓ Added':'Add to cart'}</button></div></article>`;
+}
+function renderGrids(C){
+  d.querySelectorAll('[data-pkgs]').forEach(el=>{
+    const spec=el.dataset.pkgs;const ids=spec==='preventive'?C.PKGS.filter(p=>p.section_id==1).slice(0,5).map(p=>p.num):spec.split(',').map(Number);
+    const star=+el.dataset.star||0;
+    el.innerHTML=ids.map(n=>C.pkg(n)).filter(Boolean).map((p,i)=>bpkHTML(p,i,p.num===star)).join('');
+    if(el._bound)return;el._bound=true;
+    el.addEventListener('click',e=>{const v=e.target.closest('[data-open]'),a=e.target.closest('[data-add]');if(v)Pkg.open(v.dataset.open);if(a){addPkg(a.dataset.add)}});
+  });
+}
+function syncPrices(C){
+  d.querySelectorAll('[data-count]').forEach(el=>{el.textContent={tests:C.TESTS.length,pkgs:C.PKGS.length}[el.dataset.count]||el.textContent});
+  d.querySelectorAll('[data-pkg][data-f]').forEach(el=>{const p=C.pkg(el.dataset.pkg);if(!p)return;const {was,off}=priceInfo(p.offer_price,p.num);
+    el.textContent={now:inr(p.offer_price),was:inr(was),off:off+'% OFF',save:'SAVE '+off+'%',tests:testsLabel(p),name:p.name,book:'Book — '+inr(p.offer_price)}[el.dataset.f]||el.textContent});
+  d.querySelectorAll('[data-test][data-f]').forEach(el=>{const t=C.test(el.dataset.test);if(!t)return;const off=t.offer_price||0,mrp=t.mrp||off,pct=mrp>off?Math.round((1-off/mrp)*100):0;
+    el.textContent={now:inr(off),was:inr(mrp),save:'SAVE '+pct+'%',book:'Book Now — '+inr(off)}[el.dataset.f]||el.textContent});
+}
+Cart.listeners.push(()=>{if(CAT)renderGrids(CAT)});
+
+/* ═══ BMI → WHAT IT MEANS, WHAT TO CHECK, WHICH PACKAGE (home + BMI page) ═══ */
+const TEST_RX={cbc:/blood count|blood health|cbc|hemogram/i,iron:/iron/i,b12:/b ?12/i,vitd:/vit\w*\.? ?d\b|25.?hydroxy/i,thyroid:/thyroid|tsh/i,liver:/liver|sgpt/i,kidney:/kidney|creatinine/i,
+  sugar:/diab|sugar|glucose/i,hba1c:/hba1c|glycated/i,lipid:/lipid|cholesterol|heart risk/i,insulin:/insulin|homa/i,urine:/urin/i,arthritis:/arthrit/i};
+const BMI_BANDS=[
+  {max:18.5,label:'Underweight',col:'#0ea5e9',rec:2,alt:3,
+   means:'Your BMI is below the healthy adult range. For some people that is simply their build, but a low weight is sometimes linked with anaemia or low iron, vitamin B12 or vitamin D deficiency, or an overactive thyroid.',
+   tests:[['Blood count & iron','Looks for anaemia and low iron stores','i-droplet',['cbc','iron']],['Vitamin B12 & D','Common deficiencies behind tiredness and weak bones','i-leaf',['b12','vitd']],['Thyroid profile','An overactive thyroid can cause weight loss','i-gauge',['thyroid']],['Liver & kidney function','A baseline of how your organs are doing','i-scan',['liver','kidney']]]},
+  {max:25,label:'Healthy weight',col:'#10b981',rec:1,alt:8,
+   means:'You are in the healthy adult range — well done. A yearly baseline checkup helps you stay here and catches silent changes in sugar, cholesterol or organ function early.',
+   tests:[['Blood count','Overall blood health','i-droplet',['cbc']],['Blood sugar','An early signal of diabetes risk','i-activity',['sugar']],['Lipid profile','Cholesterol and heart health','i-heart',['lipid']],['Liver & kidney function','How your organs are coping','i-scan',['liver','kidney']]]},
+  {max:30,label:'Overweight',col:'#f59e0b',rec:2,alt:61,
+   means:'A little above the healthy range — very common and very manageable. Extra weight is linked with higher blood sugar, cholesterol, fatty liver and low vitamin D, and sometimes with an underactive thyroid, so these are worth checking now.',
+   tests:[['HbA1c & blood sugar','Spots pre-diabetes early','i-droplet',['hba1c']],['Lipid profile','Cholesterol and triglycerides','i-heart',['lipid']],['Liver function','Early signs of fatty liver','i-scan',['liver']],['Thyroid profile','An underactive thyroid can add weight','i-gauge',['thyroid']],['Vitamin D','Often low with higher body weight','i-leaf',['vitd']]]},
+  {max:35,label:'Obese · class I',col:'#f97316',rec:62,alt:3,
+   means:'In this range the risk of type 2 diabetes, high cholesterol and fatty liver goes up. A checkup gives you a clear starting point — and small, steady changes make a real difference.',
+   tests:[['HbA1c & insulin resistance','How your body handles sugar','i-droplet',['hba1c','insulin']],['Lipid profile','Heart-risk cholesterol markers','i-heart',['lipid']],['Liver function','Fatty-liver screening','i-scan',['liver']],['Thyroid profile','Rules out a thyroid cause','i-gauge',['thyroid']],['Urine routine','Sugar or protein in urine','i-flask',['urine']]]},
+  {max:Infinity,label:'Obese · class II+',col:'#ef4444',rec:3,alt:2,
+   means:'At this level it is worth taking a thorough look. Higher weight is linked with diabetes, heart risk, fatty liver, kidney strain, low vitamin D and joint pain — a full panel plus a conversation with a doctor is the best next step.',
+   tests:[['HbA1c & blood sugar','Diabetes screening','i-droplet',['hba1c']],['Lipid profile','Heart-risk markers','i-heart',['lipid']],['Liver & kidney function','Fatty liver and kidney strain','i-scan',['liver','kidney']],['Thyroid profile','Metabolism check','i-gauge',['thyroid']],['Vitamin D','Bone and muscle health','i-leaf',['vitd']],['Arthritis markers','Joint inflammation','i-bone',['arthritis']]]}
+];
+const BMI_YOUNG={label:'Check BMI-for-age',col:'#10b981',rec:25,alt:null,
+  means:'Below 20, BMI is read against age-and-sex growth charts (BMI-for-age), not the adult ranges, so this number on its own can mislead. Please talk it through with your paediatrician or our doctor.',
+  tests:[['Blood count & iron','Growth, energy and anaemia','i-droplet',['cbc','iron']],['Vitamin D','Bone health','i-leaf',['vitd']],['Thyroid profile','Growth and metabolism','i-gauge',['thyroid']]]};
+function covers(p,keys){const hay=(p.components||[]).map(c=>c.test).join(' ');return keys.every(k=>TEST_RX[k].test(hay))}
+function bmiAdvice(host,bmi,young){
+  if(!host)return;
+  catalog().then(C=>{
+    const b=young?BMI_YOUNG:BMI_BANDS.find(x=>bmi<x.max),pos=Math.max(0,Math.min(100,(bmi-15)/25*100));
+    const card=(num,tag,rec)=>{const p=C.pkg(num);if(!p)return'';const {was}=priceInfo(p.offer_price,p.num),n=b.tests.filter(t=>covers(p,t[3])).length;
+      return `<article class="bmx-card${rec?' is-rec':''}"><span class="bmx-tag">${tag}</span><b>${esc(p.name)}</b><span class="bmx-sub">${esc(testsLabel(p))} · covers ${n===b.tests.length?'all '+n:n+' of '+b.tests.length} key tests</span>
+        <div class="bmx-pr"><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
+        <div class="bmx-btns"><button type="button" class="v" data-act="openp" data-v="${p.num}">View details</button><button type="button" class="b" data-act="book" data-name="${esc(p.name)}">Book now</button></div></article>`};
+    host.innerHTML=`<div class="bmx" style="--bc:${b.col}">
+      <div class="bmx-top"><div class="bmx-score"><small>Your BMI</small><b>${bmi.toFixed(1)}</b><span class="bmx-band">${esc(b.label)}</span></div>
+        ${young?`<p class="bmx-young">${ico('i-help')}Adult ranges don't apply below 20 — a paediatric BMI-for-age chart does.</p>`:`<div class="bmx-meter" aria-hidden="true"><div class="bmx-bar"><i style="left:${pos}%"></i></div><div class="bmx-ticks"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span><span style="left:80%">35</span></div></div>`}</div>
+      <p class="bmx-means">${esc(b.means)}</p>
+      <div class="bmx-cols"><div><h4 class="bmx-h">Worth checking</h4><ul class="bmx-tests">${b.tests.map(t=>`<li><span class="i">${ico(t[2])}</span><span><b>${esc(t[0])}</b><small>${esc(t[1])}</small></span></li>`).join('')}</ul></div>
+        <div><h4 class="bmx-h">Suggested for you</h4><div class="bmx-pk">${card(b.rec,young?'Gentle basic checkup':'Best match',true)}${b.alt?card(b.alt,'Also consider',false):''}</div></div></div>
+      <p class="bmx-note">${ico('i-shield')}Guidance only, not a diagnosis. BMI doesn't account for muscle, age or body build — please discuss your results with a doctor.</p></div>`;
+    host.hidden=false;
+    if(host.getBoundingClientRect().top>innerHeight*.7)host.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
+  });
+}
+
+/* ═══ CALLBACK BAR — always present, no dismiss ═══ */
+(function(){
+  const bar=$('cbar');if(!bar)return;const inner=bar.querySelector('.cbar-in'),tpl=inner.innerHTML;
+  bar.addEventListener('submit',e=>{
+    if(!e.target.closest('#cbarForm'))return;e.preventDefault();
+    const inp=e.target.querySelector('input'),fld=e.target.querySelector('.cbar-fld'),v=(inp.value||'').replace(/\D/g,'');
+    if(v.length<10){fld.style.borderColor='#ef4444';inp.focus();return}
+    inner.innerHTML=`<div class="cbar-ok">${ico('i-check')}Thank you! Our health advisor will call you within 5 minutes.</div>`;
+    if(window.gtag)gtag('event','callback_request');
+    setTimeout(()=>{inner.innerHTML=tpl},5000);
+  });
+})();
+
+/* ═══ LIGHTBOX (camp gallery + photo galleries) ═══ */
+const LB={items:[],i:0,ret:null,
+  build(){if($('clb'))return;d.body.insertAdjacentHTML('beforeend',`<div class="clb" id="clb" role="dialog" aria-modal="true" aria-label="Photo viewer" aria-hidden="true"><span class="clb-n" id="clbN"></span><figure class="clb-fig"><img id="clbImg" alt=""><figcaption class="clb-cap" id="clbCap"></figcaption></figure><button class="clb-x" type="button" aria-label="Close">${ico('i-x')}</button><button class="clb-p" type="button" aria-label="Previous photo"><svg class="ic" style="transform:rotate(180deg)"><use href="#i-arrow"/></svg></button><button class="clb-nx" type="button" aria-label="Next photo">${ico('i-arrow')}</button></div>`);
+    const m=$('clb');m.addEventListener('click',e=>{if(e.target===m||e.target.classList.contains('clb-fig'))this.close()});
+    m.querySelector('.clb-x').addEventListener('click',()=>this.close());m.querySelector('.clb-p').addEventListener('click',()=>this.go(-1));m.querySelector('.clb-nx').addEventListener('click',()=>this.go(1));
+    m.addEventListener('keydown',e=>{if(e.key==='Tab')trap(m,e)});
+    let sx=0;m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});m.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)this.go(dx<0?1:-1)},{passive:true})},
+  open(items,i){this.build();this.items=items;this.ret=d.activeElement;const m=$('clb');m.classList.add('on');m.setAttribute('aria-hidden','false');lock('lb',true);this.show(i);setTimeout(()=>m.querySelector('.clb-x').focus(),60)},
+  show(i){this.i=(i+this.items.length)%this.items.length;const it=this.items[this.i],img=$('clbImg');img.classList.remove('ld');img.onload=()=>img.classList.add('ld');img.src=it.src;img.alt=it.alt||it.title||'';
+    $('clbCap').innerHTML=(it.tag?`<small>${esc(it.tag)}</small>`:'')+(it.title?`<b>${esc(it.title)}</b>`:'')+(it.place?`<span>${esc(it.place)}</span>`:'');$('clbN').textContent=(this.i+1)+' / '+this.items.length;if(img.complete&&img.naturalWidth)img.classList.add('ld')},
+  go(n){this.show(this.i+n)},
+  close(){const m=$('clb');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');m.setAttribute('aria-hidden','true');lock('lb',false);if(this.ret&&this.ret.focus)this.ret.focus({preventScroll:true})}
+};
+d.querySelectorAll('.gal').forEach(g=>{const figs=[...g.querySelectorAll('figure')];figs.forEach((f,i)=>{f.tabIndex=0;f.setAttribute('role','button');
+  const open=()=>LB.open(figs.map(x=>{const im=x.querySelector('img');return{src:im.dataset.full||im.currentSrc||im.src,title:(x.querySelector('figcaption')||{}).textContent||im.alt,alt:im.alt}}),i);
+  f.addEventListener('click',open);f.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})})});
+
+/* ═══ MEDICAL CAMP GALLERY — filters, reveal-more, lightbox ═══ */
+d.querySelectorAll('.camp').forEach(root=>{
+  const items=[...root.querySelectorAll('.camp-i')],btns=[...root.querySelectorAll('.camp-f button')],more=root.querySelector('[data-camp-more]');
+  btns.forEach(b=>{const f=b.dataset.f,n=f==='all'?items.length:items.filter(i=>i.dataset.cat===f).length;const s=b.querySelector('small');if(s)s.textContent=n});
+  function apply(f){items.forEach(i=>i.classList.toggle('hide',f!=='all'&&i.dataset.cat!==f));if(f!=='all')root.classList.add('all');syncMore()}
+  function syncMore(){if(!more)return;const hidden=items.filter(i=>i.classList.contains('later')&&!i.classList.contains('hide')).length;more.hidden=root.classList.contains('all')||!hidden}
+  btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});apply(b.dataset.f)}));
+  if(more)more.addEventListener('click',()=>{root.classList.add('all');syncMore()});
+  items.forEach(it=>{it.tabIndex=0;it.setAttribute('role','button');
+    const open=()=>{const vis=items.filter(x=>x.offsetParent!==null);LB.open(vis.map(x=>{const im=x.querySelector('img');return{src:im.currentSrc||im.src,alt:im.alt,title:x.dataset.title,place:x.dataset.place,tag:x.dataset.tag}}),vis.indexOf(it))};
+    it.addEventListener('click',open);it.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
+  syncMore();
+});
+
+/* ═══ KEYBOARD: Esc closes the top-most layer; arrows drive the lightbox ═══ */
+addEventListener('keydown',e=>{
+  const lb=$('clb');
+  if(lb&&lb.classList.contains('on')){if(e.key==='Escape')LB.close();else if(e.key==='ArrowLeft')LB.go(-1);else if(e.key==='ArrowRight')LB.go(1);return}
+  if(e.key!=='Escape')return;
+  const pk=$('pkm');if(pk&&pk.classList.contains('on')){Pkg.close();return}
+  const mo=$('modal');if(mo&&mo.classList.contains('on')){closeModal();return}
+  const cd=$('cartDw');if(cd&&cd.classList.contains('on')){Cart.close();return}
+  closeMenu();
+});
+
+/* ═══ REVEAL + COUNTERS + SMOOTH ANCHORS + CURSOR GLOW ═══ */
+function animateCounters(scope){
+  (scope||d).querySelectorAll('.ni-v[data-to]').forEach(el=>{
+    if(el.dataset.done)return;el.dataset.done='1';const to=+el.dataset.to,dur=2200,start=performance.now(),lakh=to>=100000,thou=!lakh&&to>=1000;
+    const fin=lakh?(to/100000).toFixed(1).replace(/\.0$/,'')+'L+':thou?to.toLocaleString('en-IN')+'+':to+'+';
+    (function f(now){const p=Math.min((now-start)/dur,1),e=1-Math.pow(1-p,4);if(p>=1){el.textContent=fin;return}
+      el.textContent=lakh?(e*to/100000).toFixed(1)+'L+':thou?Math.floor(e*to).toLocaleString('en-IN')+'+':Math.floor(e*to)+'+';requestAnimationFrame(f)})(start);
+  });
+}
+window.animateCounters=animateCounters;
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;en.target.classList.add('v');const n=en.target.closest('.nums');if(n)animateCounters(n);io.unobserve(en.target)}),{threshold:.08,rootMargin:'0px 0px -40px 0px'});
+d.querySelectorAll('.sr').forEach(el=>io.observe(el));
+d.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href');if(id==='#'||id.length<2)return;const t=d.querySelector(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});closeMenu()});
+(function(){const g=$('cg');if(!g||matchMedia('(pointer:coarse)').matches)return;let raf=0;addEventListener('mousemove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.classList.add('on');raf=0})},{passive:true});d.addEventListener('mouseleave',()=>g.classList.remove('on'))})();
+(function(){if(matchMedia('(pointer:coarse)').matches)return;d.querySelectorAll('.tilt').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform='perspective(800px) rotateY('+x*5+'deg) rotateX('+-y*5+'deg) translateY(-6px)'},{passive:true});c.addEventListener('mouseleave',()=>{c.style.transform=''})})})();
+window.togFaq=function(btn){const it=btn.closest('.faq-item'),w=it.classList.contains('on');d.querySelectorAll('.faq-item').forEach(i=>{i.classList.remove('on');const a=i.querySelector('.faq-a');if(a)a.style.maxHeight=null});if(!w){it.classList.add('on');const a=it.querySelector('.faq-a');a.style.maxHeight=a.scrollHeight+'px'}};
+
+/* ═══ INNER-PAGE PHOTO COVERFLOW (.deck-wrap) ═══ */
+d.querySelectorAll('.deck-wrap').forEach(root=>{
+  const deck=root.querySelector('.deck');if(!deck)return;const cards=[...deck.querySelectorAll('.dcard')],dots=root.querySelector('.deck-dots');let i=0,timer;
+  if(dots){dots.innerHTML=cards.map((_,k)=>`<i data-i="${k}"></i>`).join('');dots.querySelectorAll('i').forEach(x=>x.addEventListener('click',()=>{i=+x.dataset.i;render();reset()}))}
+  cards.forEach((c,k)=>c.addEventListener('click',()=>{if(k!==i){i=k;render();reset()}}));
+  function render(){const n=cards.length,w=root.clientWidth||900,step=Math.max(70,Math.min(230,w*.27)),depth=Math.min(280,w*.32);
+    cards.forEach((c,k)=>{let o=k-i;if(o>n/2)o-=n;if(o<-n/2)o+=n;const a=Math.abs(o);c.style.transform=`translateX(${o*step}px) translateZ(${-a*depth}px) rotateY(${o*-38}deg) scale(${1-a*.12})`;c.style.opacity=a>2?0:1;c.style.zIndex=100-a;c.style.filter=a===0?'none':`brightness(${1-a*.18})`;c.style.pointerEvents=a>2?'none':'auto'});
+    if(dots)dots.querySelectorAll('i').forEach((x,k)=>x.classList.toggle('on',k===i))}
+  function go(n){i=(i+n+cards.length)%cards.length;render();reset()}
+  function reset(){clearInterval(timer);if(!reduce)timer=setInterval(()=>go(1),4500)}
+  const pv=root.querySelector('.deck-prev'),nx=root.querySelector('.deck-next');if(pv)pv.addEventListener('click',()=>go(-1));if(nx)nx.addEventListener('click',()=>go(1));
+  let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)},{passive:true});
+  if(matchMedia('(pointer:coarse)').matches){let sx=0;deck.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});deck.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)go(dx<0?1:-1)},{passive:true})}
+  render();reset();
+});
+
+/* ═══ BOOT ═══ */
+window.BIO={ROOT,url,inr,esc,fix,catalog,Cart,Pkg,toast,openModal,closeModal,lock,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,ico,splitName,bpk:bpkHTML,bmiAdvice};
+Cart.render();
+catalog().then(C=>{buildMega(C);buildMobileNav(C);fillModalOptions(C);renderGrids(C);syncPrices(C);Cart.render();d.dispatchEvent(new CustomEvent('bio:catalog',{detail:C}))}).catch(()=>{const m=$('megaCk');if(m)m.querySelector('.mx-panel')&&(m.querySelector('.mx-panel').textContent='Catalog unavailable — please refresh.')});
+})();
