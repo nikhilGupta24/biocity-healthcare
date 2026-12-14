@@ -95,6 +95,26 @@ window.toggleTheme=function(){const n=de.getAttribute('data-theme')==='dark'?'li
 try{const s=localStorage.getItem('theme');if(s)de.setAttribute('data-theme',s)}catch(e){}
 syncThemeIcon();
 
+/* ---------- sticky bottom bar height → --sbar (body padding, floating buttons, mega-menu height) ---------- */
+(function(){
+  const bars=['mbar','cbar'].map($).filter(Boolean);if(!bars.length)return;
+  let last=-1;
+  function sync(){const h=Math.round(Math.max(0,...bars.map(b=>getComputedStyle(b).display==='none'?0:b.offsetHeight)));if(h!==last){last=h;de.style.setProperty('--sbar',h+'px')}}
+  sync();
+  if('ResizeObserver'in window){const ro=new ResizeObserver(sync);bars.forEach(b=>ro.observe(b))}
+  addEventListener('resize',sync,{passive:true});
+})();
+
+/* ---------- floating WhatsApp steps aside while the hero CTAs are on screen on narrow layouts ---------- */
+(function(){
+  const wa=d.querySelector('.wa'),cta=d.querySelector('#hero-main .hero-act,.phero .hero-btns,.hero .hero-btns');
+  if(!wa||!cta||!('IntersectionObserver'in window))return;
+  const narrow=matchMedia('(max-width:1023px)');let seen=false;
+  const sync=()=>wa.classList.toggle('tuck-h',seen&&narrow.matches);
+  new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;sync()}).observe(cta);
+  narrow.addEventListener?narrow.addEventListener('change',sync):narrow.addListener(sync);
+})();
+
 /* ---------- scroll: solid nav once scrolled ---------- */
 let ticking=false;
 function onScroll(){const n=$('nav');if(n)n.classList.toggle('stuck',(de.scrollTop||pageYOffset)>40);ticking=false}
@@ -111,6 +131,7 @@ onScroll();
 window.toggleMenu=function(){const m=$('mmenu'),b=$('burger');if(!m)return;const on=!m.classList.contains('on');m.classList.toggle('on',on);if(b){b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)}lock('menu',on)};
 window.closeMenu=function(){const m=$('mmenu'),b=$('burger');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');if(b){b.classList.remove('on');b.setAttribute('aria-expanded','false')}lock('menu',false);setTimeout(()=>{const x=$('mmBrowse');if(x&&x._reset)x._reset()},300)};
 d.addEventListener('click',e=>{const a=e.target.closest('#mmenu a');if(a&&!a.getAttribute('href').startsWith('#'))closeMenu()});
+(function(){const mq=matchMedia('(min-width:980px)'),f=e=>{if(e.matches)closeMenu()};mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f)})();
 
 /* ---------- toast ---------- */
 function toast(m){let t=$('toast');if(!t){t=d.createElement('div');t.className='toast';t.id='toast';d.body.appendChild(t)}
@@ -567,7 +588,8 @@ d.querySelectorAll('.deck-wrap').forEach(root=>{
   function go(n){i=(i+n+cards.length)%cards.length;render();reset()}
   function reset(){clearInterval(timer);if(!reduce)timer=setInterval(()=>go(1),4500)}
   const pv=root.querySelector('.deck-prev'),nx=root.querySelector('.deck-next');if(pv)pv.addEventListener('click',()=>go(-1));if(nx)nx.addEventListener('click',()=>go(1));
-  let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)},{passive:true});
+  let rz;const later=()=>{clearTimeout(rz);rz=setTimeout(render,120)};
+  if('ResizeObserver'in window)new ResizeObserver(later).observe(root);else addEventListener('resize',later,{passive:true});
   if(matchMedia('(pointer:coarse)').matches){let sx=0;deck.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});deck.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)go(dx<0?1:-1)},{passive:true})}
   render();reset();
 });
