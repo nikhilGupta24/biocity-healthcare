@@ -135,7 +135,8 @@ function bind1(){
     }catch(ex){err(ex.message)}
   });
   const m=$('whoMode');
-  if(m)m.addEventListener('change',()=>{S.mode=m.checked?'per':'all';if(S.mode==='per')S.lines.forEach(l=>{if(!S.per[l.key]||!S.per[l.key].length)S.per[l.key]=S.all.slice()});steps.querySelector('.per').hidden=S.mode!=='per';steps.querySelector('.who-g').classList.toggle('dim',S.mode==='per');saveDraft();summary()});
+  if(m)m.addEventListener('change',()=>{S.mode=m.checked?'per':'all';if(S.mode==='per')S.lines.forEach(l=>{if(!S.per[l.key]||!S.per[l.key].length)S.per[l.key]=S.all.slice()});
+    steps.querySelectorAll('.chip[data-k]').forEach(c=>{const on=(S.per[c.dataset.k]||[]).includes(c.dataset.p);c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});steps.querySelector('.per').hidden=S.mode!=='per';steps.querySelector('.who-g').classList.toggle('dim',S.mode==='per');saveDraft();summary()});
   if(S.mode==='per')steps.querySelector('.who-g').classList.add('dim');
   steps.querySelectorAll('.chip[data-k]').forEach(b=>b.addEventListener('click',()=>{
     const k=b.dataset.k,id=b.dataset.p,arr=S.per[k]=S.per[k]||[],i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else arr.push(id);

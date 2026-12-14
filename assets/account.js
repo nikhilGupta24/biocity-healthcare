@@ -35,7 +35,7 @@ const maskPhone=p=>{const s=String(p||'').replace(/\D/g,'').slice(-10);return s.
 const prettyPhone=p=>{const s=String(p||'').replace(/\D/g,'').slice(-10);return '+91 '+s.slice(0,5)+' '+s.slice(5)};
 const initials=n=>String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
-const mmss=s=>Math.floor(Math.max(0,s)/60)+':'+pad(Math.max(0,Math.ceil(s))%60);
+const mmss=s=>{const t=Math.max(0,Math.ceil(s));return Math.floor(t/60)+':'+pad(t%60)};
 const validPhone=p=>/^[6-9]\d{9}$/.test(p);
 const rupees=paise=>Math.round(paise)/100;
 
@@ -176,6 +176,7 @@ function liveErr(e){
   if(/otp_expired|invalid.*otp|token has expired/i.test(code+msg))return new AccountError('invalid','That code is incorrect or has expired.');
   if(/captcha/i.test(code+msg))return new AccountError('captcha','Please complete the security check and try again.');
   if(st===401||/jwt|not authenticated/i.test(msg))return new AccountError('auth','Your session has ended. Please log in again.');
+  if(e.name==='AuthRetryableFetchError'||e.name==='TypeError'||/failed to fetch|network|load failed/i.test(msg))return new AccountError('network','Could not reach the server. Check your connection and try again.');
   return new AccountError('server',msg||'Something went wrong. Please try again.');
 }
 async function q(p){const {data,error}=await p;if(error)throw liveErr(error);return data}
