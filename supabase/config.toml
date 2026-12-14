@@ -1,0 +1,106 @@
+# Supabase CLI config — LOCAL DEVELOPMENT ONLY (`npx supabase start`).
+# The hosted project is configured in the dashboard; see docs/GO_LIVE_ACCOUNTS_PAYMENTS.md.
+# env(...) values are read from supabase/.env (copy .env.example; never commit the real file).
+project_id = "biocity-healthcare"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 500
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "20MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:8000"
+additional_redirect_urls = ["http://127.0.0.1:8000", "https://uat.biocityhealthcare.com", "https://biocityhealthcare.com"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.rate_limit]
+# per hour, project-wide
+sms_sent = 60
+# per 5 minutes, per IP
+sign_in_sign_ups = 30
+token_verifications = 30
+token_refresh = 150
+email_sent = 2
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = false
+template = "Your Biocity Healthcare login code is {{ .Code }}. Valid for 5 minutes. Do not share it with anyone."
+# minimum gap between two codes to the same number (the site's resend timer is also 30s)
+max_frequency = "30s"
+# OTP expiry is not configurable in this file (the local auth server default is 60s). On the hosted
+# project set Auth → Providers → Phone → "SMS OTP Expiry" = 300 (Management API: sms_otp_exp = 300).
+
+# Test numbers: no message is sent and the code is always 123456. REMOVE ON THE HOSTED PROJECT BEFORE LAUNCH.
+[auth.sms.test_otp]
+919999999999 = "123456"
+919999999998 = "123456"
+919876543210 = "123456"
+
+# Delivers real OTPs through supabase/functions/send-otp-hook (WhatsApp and/or MSG91 SMS).
+# Test numbers above never reach the hook. Needs SEND_SMS_HOOK_SECRET in supabase/.env.
+[auth.hook.send_sms]
+enabled = true
+uri = "http://host.docker.internal:54321/functions/v1/send-otp-hook"
+secrets = "env(SEND_SMS_HOOK_SECRET)"
+
+# Bot protection before sending an OTP. Enable together with TURNSTILE_SITE_KEY in assets/config.js.
+[auth.captcha]
+enabled = false
+provider = "turnstile"
+secret = "env(TURNSTILE_SECRET_KEY)"
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+
+[functions.create-order]
+verify_jwt = true
+
+[functions.verify-payment]
+verify_jwt = true
+
+[functions.report-download]
+verify_jwt = true
+
+[functions.razorpay-webhook]
+verify_jwt = false
+
+[functions.send-otp-hook]
+verify_jwt = false
+
+[functions.ingest-report]
+verify_jwt = false
