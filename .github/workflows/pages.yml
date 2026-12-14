@@ -9,9 +9,11 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
@@ -86,6 +88,20 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+      # While Settings → Pages → Source is "Deploy from a branch", GitHub also
+      # publishes plain main on every push; deploy after it so the demo survives.
+      - name: Wait for branch-based Pages deploys
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 1 30); do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=30" \
+              --jq '[.workflow_runs[] | select(.path == "dynamic/pages/pages-build-deployment" and .status != "completed")] | length' || echo 0)
+            [ "$busy" = "0" ] && exit 0
+            echo "Waiting for $busy branch-based Pages run(s)…"
+            sleep 10
+          done
 
       - name: Deploy to GitHub Pages
         id: deployment
