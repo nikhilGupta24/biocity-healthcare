@@ -50,6 +50,18 @@ trend:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
 file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
 book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+bank:'<path d="m3 10 9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>',
+share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
 ig:'<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>'
 };
 const FILLED={
@@ -224,7 +236,9 @@ const Cart={
   close(){const w=$('cartDw');if(!w||!w.classList.contains('on'))return;w.classList.remove('on');$('cartOv').classList.remove('on');lock('cart',false)},
   total(){return this.items.reduce((a,i)=>a+(+i.price||0),0)},
   saved(){return this.items.reduce((a,i)=>a+((+i.was||+i.price||0)-(+i.price||0)),0)},
-  checkout(){if(!this.items.length)return;this.close();openModal('Cart ('+this.items.length+' item'+(this.items.length>1?'s':'')+' · '+inr(this.total())+')')},
+  put(list){let n=0;list.forEach(it=>{if(!this.has(it.key)){this.items.push(it);n++}});if(n)this.save();return n},
+  clear(){this.items=[];this.save()},
+  checkout(){if(!this.items.length)return;this.close();location.href=url('pages/checkout.html')},
   render(){
     const n=this.items.length,b=$('cartBadge');if(b){b.textContent=n;b.classList.toggle('on',n>0)}
     const box=$('cartItems');if(!box)return;
@@ -241,8 +255,12 @@ function ensureCart(){
 }
 window.Cart=Cart;
 const keyP=p=>'p'+p.num,keyT=t=>'t'+(t.code||t.name);
-function addPkg(num){const p=CAT&&CAT.pkg(num);if(!p)return;Cart.add({key:keyP(p),type:'package',name:p.name,sub:testsLabel(p)+' · '+p.section_title,price:p.offer_price,was:priceInfo(p.offer_price,p.num).was})}
-function addTest(code){const t=CAT&&CAT.test(code);if(!t)return;Cart.add({key:keyT(t),type:'test',name:fix(t.name),sub:t.department||'Lab test',price:t.offer_price||0,was:t.mrp||t.offer_price||0})}
+const itemP=p=>({key:keyP(p),type:'package',name:p.name,sub:testsLabel(p)+' · '+p.section_title,price:p.offer_price,was:priceInfo(p.offer_price,p.num).was});
+const itemT=t=>({key:keyT(t),type:'test',name:fix(t.name),sub:t.department||'Lab test',price:t.offer_price||0,was:t.mrp||t.offer_price||0});
+function itemFor(key){if(!CAT||!key)return null;const k=String(key),v=k.slice(1);const x=k[0]==='p'?CAT.pkg(v):k[0]==='t'?CAT.test(v):null;return x?(k[0]==='p'?itemP(x):itemT(x)):null}
+function addPkg(num){const p=CAT&&CAT.pkg(num);if(!p)return;Cart.add(itemP(p))}
+function addTest(code){const t=CAT&&CAT.test(code);if(!t)return;Cart.add(itemT(t))}
+function bookNow(kind,v){catalog().then(C=>{const x=kind==='t'?C.test(v):C.pkg(v);if(!x)return;Cart.put([kind==='t'?itemT(x):itemP(x)]);location.href=url('pages/checkout.html')})}
 
 /* ═══ BOOKING MODAL ═══ */
 let modReturn=null;
@@ -302,7 +320,7 @@ d.addEventListener('click',e=>{
   else if(a==='addt'){addTest(v);syncAddButtons()}
   else if(a==='openp')Pkg.open(v);
   else if(a==='opent')Pkg.openTest(v);
-  else if(a==='book'){Pkg.close();openModal(t.dataset.name)}
+  else if(a==='book'){Pkg.close();if(v)bookNow(t.dataset.kind||'p',v);else openModal(t.dataset.name)}
 });
 function syncAddButtons(){
   if(!CAT)return;
@@ -359,7 +377,7 @@ const Pkg={
         <button class="pkm-x" type="button" data-act="close" aria-label="Close details">${ico('i-x')}</button></div>
         <div class="pkm-body">${x.about}${x.panels}${x.prep}${recoHTML(p)}<a class="pkm-full" href="${url('pages/catalog.html?pkg='+p.num)}">Open full package page ${ico('i-arrow')}</a></div>
         <div class="pkm-foot"><div class="pkm-price"><small>Inclusive price</small><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
-          <div class="pkm-acts"><button type="button" class="pkm-add" data-act="addp" data-v="${p.num}">${ico('i-cart')}Add to cart</button><button type="button" class="pkm-book" data-act="book" data-name="${esc(p.name)}">Book now ${ico('i-arrow')}</button></div></div>`);
+          <div class="pkm-acts"><button type="button" class="pkm-add" data-act="addp" data-v="${p.num}">${ico('i-cart')}Add to cart</button><button type="button" class="pkm-book" data-act="book" data-kind="p" data-v="${p.num}" data-name="${esc(p.name)}">Book now ${ico('i-arrow')}</button></div></div>`);
       if(window.gtag)gtag('event','view_item',{item_name:p.name});
     });
   },
@@ -385,7 +403,7 @@ const Pkg={
           ${cross?`<div class="pkm-sh"><h4>You may also need</h4><span>Recommended with this test</span></div><div class="pkm-x-sell">${cross}</div>`:''}
         </div>
         <div class="pkm-foot"><div class="pkm-price"><small>Inclusive price</small><span class="now">${inr(off)}</span>${mrp>off?`<span class="was">${inr(mrp)}</span>`:''}</div>
-          <div class="pkm-acts"><button type="button" class="pkm-add" data-act="addt" data-v="${esc(t.code||t.name)}">${ico('i-cart')}Add to cart</button><button type="button" class="pkm-book" data-act="book" data-name="${esc(name)}">Book now ${ico('i-arrow')}</button></div></div>`);
+          <div class="pkm-acts"><button type="button" class="pkm-add" data-act="addt" data-v="${esc(t.code||t.name)}">${ico('i-cart')}Add to cart</button><button type="button" class="pkm-book" data-act="book" data-kind="t" data-v="${esc(t.code||t.name)}" data-name="${esc(name)}">Book now ${ico('i-arrow')}</button></div></div>`);
     });
   },
   close(){const m=$('pkm');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');m.setAttribute('aria-hidden','true');lock('pkm',false);if(pkmReturn&&pkmReturn.focus)pkmReturn.focus({preventScroll:true})},
@@ -453,7 +471,7 @@ function bmiAdvice(host,bmi,young){
     const card=(num,tag,rec)=>{const p=C.pkg(num);if(!p)return'';const {was}=priceInfo(p.offer_price,p.num),n=b.tests.filter(t=>covers(p,t[3])).length;
       return `<article class="bmx-card${rec?' is-rec':''}"><span class="bmx-tag">${tag}</span><b>${esc(p.name)}</b><span class="bmx-sub">${esc(testsLabel(p))} · covers ${n===b.tests.length?'all '+n:n+' of '+b.tests.length} key tests</span>
         <div class="bmx-pr"><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
-        <div class="bmx-btns"><button type="button" class="v" data-act="openp" data-v="${p.num}">View details</button><button type="button" class="b" data-act="book" data-name="${esc(p.name)}">Book now</button></div></article>`};
+        <div class="bmx-btns"><button type="button" class="v" data-act="openp" data-v="${p.num}">View details</button><button type="button" class="b" data-act="book" data-kind="p" data-v="${p.num}" data-name="${esc(p.name)}">Book now</button></div></article>`};
     host.innerHTML=`<div class="bmx" style="--bc:${b.col}">
       <div class="bmx-top"><div class="bmx-score"><small>Your BMI</small><b>${bmi.toFixed(1)}</b><span class="bmx-band">${esc(b.label)}</span></div>
         ${young?`<p class="bmx-young">${ico('i-help')}Adult ranges don't apply below 20 — a paediatric BMI-for-age chart does.</p>`:`<div class="bmx-meter" aria-hidden="true"><div class="bmx-bar"><i style="left:${pos}%"></i></div><div class="bmx-ticks"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span><span style="left:80%">35</span></div></div>`}</div>
@@ -555,7 +573,7 @@ d.querySelectorAll('.deck-wrap').forEach(root=>{
 });
 
 /* ═══ BOOT ═══ */
-window.BIO={ROOT,url,inr,esc,fix,catalog,Cart,Pkg,toast,openModal,closeModal,lock,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,ico,splitName,bpk:bpkHTML,bmiAdvice};
+window.BIO={ROOT,url,inr,esc,fix,catalog,Cart,Pkg,toast,openModal,closeModal,lock,trap,itemFor,bookNow,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,ico,splitName,bpk:bpkHTML,bmiAdvice};
 Cart.render();
 catalog().then(C=>{buildMega(C);buildMobileNav(C);fillModalOptions(C);renderGrids(C);syncPrices(C);Cart.render();d.dispatchEvent(new CustomEvent('bio:catalog',{detail:C}))}).catch(()=>{const m=$('megaCk');if(m)m.querySelector('.mx-panel')&&(m.querySelector('.mx-panel').textContent='Catalog unavailable — please refresh.')});
 })();

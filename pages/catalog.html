@@ -138,12 +138,14 @@
   <div class="nr">
     <button class="th-btn" type="button" onclick="toggleTheme()" aria-label="Toggle light or dark theme"><svg class="ic" id="sunI" style="display:none"><use href="#i-sun"/></svg><svg class="ic" id="moonI"><use href="#i-moon"/></svg></button>
     <button class="cart-btn" type="button" id="cartBtn" onclick="Cart.open()" aria-label="Open cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="cart-badge" id="cartBadge">0</span></button>
+    <a class="acct-btn" id="acctBtn" href="login.html" aria-label="Login to view reports and bookings"><svg class="ic"><use href="#i-user"/></svg><span class="acct-l">Login</span></a>
     <a href="#" class="nb" onclick="openModal();return false">Book Now</a>
     <button class="burger" id="burger" type="button" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
   </div>
 </div></nav>
 <div class="mmenu" id="mmenu">
   <div class="mm-scroll">
+    <a class="mm-acct" id="mmAcct" href="login.html"><span class="mma-av"><svg class="ic"><use href="#i-user"/></svg></span><span class="mma-t"><b>Login / Sign up</b><span>Reports, bookings &amp; family in one place</span></span><svg class="ic mma-chev"><use href="#i-arrow"/></svg></a>
     <span class="mm-lbl">Browse checkups &amp; tests</span>
     <div class="mm-browse" id="mmBrowse"></div>
     <div class="mm-sec">
@@ -206,7 +208,9 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/config.js"></script>
 <script src="../assets/site.js"></script>
+<script src="../assets/account.js"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
