@@ -69,10 +69,12 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 .hero-atom{position:absolute;inset:0;z-index:0;pointer-events:none;display:grid;place-items:center;overflow:hidden;
   /* soft disc of page background clears the graph paper right behind the mark so it reads cleanly */
   background:radial-gradient(circle 330px at 50% 47%,var(--bg) 0,var(--bg) 44%,transparent 78%)}
-.atom-svg{width:min(500px,74vw);height:auto;transform:translateY(-2%);opacity:.08;filter:drop-shadow(0 16px 44px rgba(16,185,129,.12))}
+.atom-svg{width:min(500px,74vw);height:auto;transform:translateY(-2%);opacity:.08;filter:drop-shadow(0 16px 44px rgba(16,185,129,.12));animation:atomDrift 16s ease-in-out infinite}
 [data-theme="light"] .atom-svg{opacity:.065}
-
-.electron{fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent));transform-box:fill-box;transform-origin:center;offset-anchor:center;offset-rotate:0deg;offset-path:path('M18 100 a82 30 0 1 0 164 0 a82 30 0 1 0 -164 0');animation:orbitRun 11s linear infinite}
+@keyframes atomDrift{0%,100%{transform:translateY(-2%) scale(1)}50%{transform:translateY(-3.2%) scale(1.025)}}
+.orbit{stroke:var(--accent);stroke-width:2.2;fill:none;vector-effect:non-scaling-stroke}
+.atom-orbits{transform-box:view-box;transform-origin:100px 100px;animation:atomSpin 80s linear infinite}
+.electron{fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent));transform-box:fill-box;transform-origin:center;offset-anchor:center;offset-rotate:0deg;offset-path:path('M18 100 a82 30 0 1 0 164 0 a82 30 0 1 0 -164 0');animation:atomRun 11s linear infinite}
 .electron.e2{fill:#0f5132;animation-duration:13.5s;animation-delay:-4.5s}
 .electron.e3{fill:#0f766e;animation-duration:16s;animation-delay:-9s}
 
@@ -83,7 +85,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 .bub.b2{animation-duration:4.2s;animation-delay:.9s}
 .bub.b3{animation-duration:2.8s;animation-delay:1.7s}
 @keyframes bubRise{0%{opacity:0;transform:translateY(0) scale(.6)}18%{opacity:.85}80%{opacity:.4}100%{opacity:0;transform:translateY(-16px) scale(1)}}
-@media(prefers-reduced-motion:reduce){.electron,.bub{animation:none}}
+@media(prefers-reduced-motion:reduce){.atom-svg,.atom-orbits,.electron,.bub{animation:none}}
 @media(max-width:600px){.atom-svg{width:82vw;opacity:.05}}
 .hero-g{position:relative;z-index:2;display:grid;grid-template-columns:1fr;gap:52px;text-align:center;align-items:center}
 @media(min-width:1024px){.hero-g{grid-template-columns:1.04fr .96fr;text-align:left;gap:60px}}
@@ -1033,7 +1035,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 
 <!-- HOME HERO — informative, image-free landing (v4.3) -->
 <section class="hero" id="hero-main">
-<div class="hero-atom" aria-hidden="true"><svg class="atom-svg" viewBox="0 0 200 200" fill="none"><defs><linearGradient id="flaskFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><g><ellipse class="orbit" cx="100" cy="100" rx="82" ry="30"/><circle class="electron e1" cx="0" cy="0" r="7"/></g><g transform="rotate(60 100 100)"><ellipse class="orbit" cx="100" cy="100" rx="82" ry="30"/><circle class="electron e2" cx="0" cy="0" r="7"/></g><g transform="rotate(120 100 100)"><ellipse class="orbit" cx="100" cy="100" rx="82" ry="30"/><circle class="electron e3" cx="0" cy="0" r="7"/></g><g class="flask"><path class="flask-liquid" d="M84.8,116 L115.2,116 L120,130 Q120,134 116,134 L84,134 Q80,134 80,130 Z"/><path class="flask-body" d="M92,79 L92,100 L80,130 Q80,134 84,134 L116,134 Q120,134 120,130 L108,100 L108,79"/><path class="flask-neck" d="M89,79 L111,79"/><circle class="bub b1" cx="96" cy="128" r="2.4"/><circle class="bub b2" cx="105" cy="130" r="1.8"/><circle class="bub b3" cx="100" cy="126" r="1.5"/></g></svg></div>
+<div class="hero-atom" aria-hidden="true"><svg class="atom-svg" viewBox="0 0 200 200" fill="none"><defs><linearGradient id="flaskFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><g class="atom-orbits"><g><ellipse class="orbit" cx="100" cy="100" rx="82" ry="30"/><circle class="electron e1" cx="0" cy="0" r="7"/></g><g transform="rotate(60 100 100)"><ellipse class="orbit" cx="100" cy="100" rx="82" ry="30"/><circle class="electron e2" cx="0" cy="0" r="7"/></g><g transform="rotate(120 100 100)"><ellipse class="orbit" cx="100" cy="100" rx="82" ry="30"/><circle class="electron e3" cx="0" cy="0" r="7"/></g></g><g class="flask"><path class="flask-liquid" d="M84.8,116 L115.2,116 L120,130 Q120,134 116,134 L84,134 Q80,134 80,130 Z"/><path class="flask-body" d="M92,79 L92,100 L80,130 Q80,134 84,134 L116,134 Q120,134 120,130 L108,100 L108,79"/><path class="flask-neck" d="M89,79 L111,79"/><circle class="bub b1" cx="96" cy="128" r="2.4"/><circle class="bub b2" cx="105" cy="130" r="1.8"/><circle class="bub b3" cx="100" cy="126" r="1.5"/></g></svg></div>
 <div class="hero-ecg"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path class="ecg-base" fill="none" d="M0,55 L150,55 L168,55 L178,30 L188,80 L200,18 L212,62 L228,55 L400,55 L418,55 L428,30 L438,80 L450,18 L462,62 L478,55 L650,55 L668,55 L678,30 L688,80 L700,18 L712,62 L728,55 L900,55 L918,55 L928,30 L938,80 L950,18 L962,62 L978,55 L1200,55"/><path class="ecg-run" pathLength="1" fill="none" d="M0,55 L150,55 L168,55 L178,30 L188,80 L200,18 L212,62 L228,55 L400,55 L418,55 L428,30 L438,80 L450,18 L462,62 L478,55 L650,55 L668,55 L678,30 L688,80 L700,18 L712,62 L728,55 L900,55 L918,55 L928,30 L938,80 L950,18 L962,62 L978,55 L1200,55"/></svg></div>
 <div class="w hero-g">
   <div class="hero-c">
