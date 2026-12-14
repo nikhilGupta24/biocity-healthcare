@@ -13,7 +13,7 @@ const MARKERS={
 };
 const RSTAT={ready:['Ready','ok'],processing:['Processing','warn'],sample_collected:['Sample collected','info']};
 const BSTAT={pending_payment:['Payment pending','warn'],booked:['Booked','info'],phlebo_assigned:['Phlebotomist assigned','info'],sample_collected:['Sample collected','info'],in_lab:['In lab','warn'],report_ready:['Report ready','ok'],cancelled:['Cancelled','bad']};
-const PAY={paid:['Paid online','ok'],pay_at_collection:['Pay at collection','info'],pending:['Awaiting payment','warn'],failed:['Payment failed','bad'],refunded:['Refunded','info']};
+const PAY={paid:['Paid online','ok'],pay_at_collection:['Pay at collection','info'],pending:['Awaiting payment','warn'],failed:['Payment failed','bad'],refunded:['Refunded','info'],partially_refunded:['Partly refunded','info']};
 const S={profile:null,patients:[],addresses:[],bookings:[],reports:[],tab:'reports',who:'all',marker:'hba1c'};
 const main=$('accMain');
 
@@ -77,7 +77,7 @@ async function openReport(id,download,btn){
   const w=download||A.demo?null:window.open('about:blank','_blank');
   btn.disabled=true;
   try{
-    const link=await api.reportUrl(r);if(!link)throw new Error('This report isn’t available yet.');
+    const link=await api.reportUrl(r,download);if(!link)throw new Error('This report isn’t available yet.');
     if(download){const a=d.createElement('a');a.href=link;a.download=(r.title+' '+r.report_date).replace(/[^\w-]+/g,'-')+'.pdf';a.rel='noopener';d.body.appendChild(a);a.click();a.remove();toast('Downloading report')}
     else if(w){w.opener=null;w.location.href=link}
     else window.open(link,'_blank','noopener');

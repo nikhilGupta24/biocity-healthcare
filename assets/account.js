@@ -232,7 +232,7 @@ const LiveAdapter={
     const c=await sb();const rows=await q(c.from('reports').select('id,patient_id,title,report_date,status,markers,storage_path,bookings(booking_ref)').order('report_date',{ascending:false}));
     return rows.map(r=>({id:r.id,patient_id:r.patient_id,booking_ref:r.bookings?r.bookings.booking_ref:'',title:r.title,report_date:r.report_date,status:r.status,pdf:r.storage_path?'signed':'',markers:r.markers||{}}));
   },
-  async reportUrl(r){const res=await invoke('report-download',{report_id:r.id});return res.url},
+  async reportUrl(r,download){const res=await invoke('report-download',{report_id:r.id,download:!!download});return res.url},
   createOrder:draft=>invoke('create-order',draft),
   verifyPayment:p=>invoke('verify-payment',p),
   async paymentFailed(){return true},
@@ -295,7 +295,7 @@ function mountLogin(host,opts){
       ${demo}
       <label class="otp-lbl" for="otpPhone">Mobile number</label>
       <div class="otp-tel"><span class="cc">+91</span><input id="otpPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" aria-describedby="otpErr1"></div>
-      <label class="otp-consent"><input type="checkbox" id="otpConsent"><span>I agree that Biocity Health Care LLP may use my mobile number to verify me and to manage my bookings, reports and family profiles, as explained in the <a href="${url('pages/privacy.html')}" target="_blank" rel="noopener">Privacy Policy</a>. I can withdraw consent or ask for deletion at any time.</span></label>
+      <label class="otp-consent"><input type="checkbox" id="otpConsent"><span>I agree that Biocity Health Care LLP may use my mobile number to verify me and to manage my bookings, reports and family profiles, as explained in the <a href="${url('pages/privacy.html')}" target="_blank" rel="noopener">Privacy Policy</a> (Digital Personal Data Protection Act, 2023). I can withdraw consent or ask for deletion at any time.</span></label>
       <div class="otp-ts" hidden></div>
       <p class="otp-err" id="otpErr1" role="alert"></p>
       <button class="otp-go" type="submit"><span>Send code on ${chanName()}</span>${ico('i-arrow')}</button>
