@@ -7,7 +7,7 @@ const A=window.BioAccount,B=window.BIO;if(!A||!B)return;
 const d=document,$=id=>d.getElementById(id);
 const {esc,ico,inr,toast,url}=B,U=A.util,api=A.api,CFG=A.cfg;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const DRAFT_KEY='biocity_co_draft';
+const DRAFT_KEY=B.NS+'biocity_co_draft';
 const steps=$('coSteps'),sum=$('coSum');
 const S={step:1,lines:[],session:null,profile:null,patients:[],guests:[],addresses:[],mode:'all',all:[],per:{},addrId:null,newAddr:null,addrOpen:false,date:null,slot:null,pay:'online',booking:null,coupon:'',busy:false,adding:false};
 

@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Login | Biocity Healthcare</title>
 <meta name="description" content="Log in to your Biocity Healthcare account with your mobile number to view reports, bookings and family members.">
 <meta name="theme-color" content="#10B981">
@@ -124,7 +124,7 @@
   const A=window.BioAccount,box=document.getElementById('loginBox');if(!A||!box)return;
   const raw=new URLSearchParams(location.search).get('next')||'',next=/^[\w-]+\.html([?#][\w=&#%.-]*)?$/.test(raw)?raw:'account.html';
   const go=()=>location.replace(next);
-  try{if(sessionStorage.getItem('biocity_bye')){sessionStorage.removeItem('biocity_bye');setTimeout(()=>BIO.toast('You’ve been logged out'),300)}}catch(e){}
+  try{const bye=BIO.NS+'biocity_bye';if(sessionStorage.getItem(bye)){sessionStorage.removeItem(bye);setTimeout(()=>BIO.toast('You’ve been logged out'),300)}}catch(e){}
   A.api.session().catch(()=>null).then(s=>{if(s){go();return}A.mountLogin(box,{onDone:()=>setTimeout(go,600)})});
 })();
 </script>

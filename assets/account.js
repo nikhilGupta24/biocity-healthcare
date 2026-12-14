@@ -18,7 +18,7 @@ const store={
 };
 class AccountError extends Error{constructor(code,message,extra){super(message);this.code=code;Object.assign(this,extra||{})}}
 
-const HINT_KEY='biocity_acct_hint',DB_KEY='biocity_demo_db_v1',SES_KEY='biocity_demo_session_v1',GUARD_KEY='biocity_otp_guard',LIVE_KEY='biocity-auth';
+const NS=B.NS,HINT_KEY=NS+'biocity_acct_hint',DB_KEY=NS+'biocity_demo_db_v1',SES_KEY=NS+'biocity_demo_session_v1',GUARD_KEY=NS+'biocity_otp_guard',LIVE_KEY=NS+'biocity-auth';
 const CONSENT_VERSION='2026-01';
 const DEMO_OTP='123456',OTP_TTL=300,RESEND_AFTER=30,MAX_SENDS=4,SEND_WINDOW=600,MAX_FAILS=3,LOCK_FOR=120;
 const STATUSES=[['booked','Booked'],['phlebo_assigned','Phlebotomist assigned'],['sample_collected','Sample collected'],['in_lab','In lab'],['report_ready','Report ready']];

@@ -8,6 +8,8 @@ const d=document,de=d.documentElement;
 const $=id=>d.getElementById(id);
 const ROOT=/\/pages\//.test(location.pathname)?'../':'';
 const url=p=>ROOT+p;
+const DEMO_SITE=/\/payment-login-demo\//.test(location.pathname);
+const NS=DEMO_SITE?'payment-login-demo:':'';
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fix=s=>String(s||'').replace(/Funtion/g,'Function').replace(/Diabeties/g,'Diabetes').replace(/Arthrities/g,'Arthritis').replace(/Testostrone/g,'Testosterone').replace(/Progestrone/g,'Progesterone');
@@ -94,6 +96,14 @@ function syncThemeIcon(){const t=de.getAttribute('data-theme'),s=$('sunI'),m=$('
 window.toggleTheme=function(){const n=de.getAttribute('data-theme')==='dark'?'light':'dark';de.setAttribute('data-theme',n);try{localStorage.setItem('theme',n)}catch(e){}syncThemeIcon()};
 try{const s=localStorage.getItem('theme');if(s)de.setAttribute('data-theme',s)}catch(e){}
 syncThemeIcon();
+
+/* ---------- demo build: preview banner, kept out of search ---------- */
+if(DEMO_SITE){let m=d.querySelector('meta[name="robots"]');if(!m){m=d.createElement('meta');m.name='robots';d.head.appendChild(m)}m.content='noindex, nofollow'}
+if((window.BIOCITY_CONFIG||{}).DEMO_MODE&&!$('demoBar')){
+  const b=d.createElement('div');b.className='demo-bar';b.id='demoBar';b.setAttribute('role','note');
+  b.innerHTML='<span class="demo-bar-t">Demo</span><span class="demo-bar-m"><span class="demo-bar-l">Login &amp; payments preview. </span>No real payments, sample data only.</span>';
+  d.body.prepend(b);de.classList.add('is-demo');
+}
 
 /* ---------- sticky bottom bar height → --sbar (body padding, floating buttons, mega-menu height) ---------- */
 (function(){
@@ -245,7 +255,7 @@ function buildMobileNav(C){
 }
 
 /* ═══ CART ═══ */
-const CART_KEY='biocity_cart_v4';
+const CART_KEY=NS+'biocity_cart_v4';
 const Cart={
   items:(()=>{try{return JSON.parse(localStorage.getItem(CART_KEY)||'[]')}catch(e){return[]}})(),
   listeners:[],
@@ -595,7 +605,7 @@ d.querySelectorAll('.deck-wrap').forEach(root=>{
 });
 
 /* ═══ BOOT ═══ */
-window.BIO={ROOT,url,inr,esc,fix,catalog,Cart,Pkg,toast,openModal,closeModal,lock,trap,itemFor,bookNow,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,ico,splitName,bpk:bpkHTML,bmiAdvice};
+window.BIO={ROOT,NS,url,inr,esc,fix,catalog,Cart,Pkg,toast,openModal,closeModal,lock,trap,itemFor,bookNow,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,ico,splitName,bpk:bpkHTML,bmiAdvice};
 Cart.render();
 catalog().then(C=>{buildMega(C);buildMobileNav(C);fillModalOptions(C);renderGrids(C);syncPrices(C);Cart.render();d.dispatchEvent(new CustomEvent('bio:catalog',{detail:C}))}).catch(()=>{const m=$('megaCk');if(m)m.querySelector('.mx-panel')&&(m.querySelector('.mx-panel').textContent='Catalog unavailable — please refresh.')});
 })();

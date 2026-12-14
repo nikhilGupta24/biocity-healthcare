@@ -254,7 +254,7 @@ function form(o){
 
 async function logout(){
   try{await A.signOut()}catch(e){}
-  try{sessionStorage.setItem('biocity_bye','1')}catch(e){}
+  try{sessionStorage.setItem(B.NS+'biocity_bye','1')}catch(e){}
   location.replace('login.html');
 }
 
