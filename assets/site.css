@@ -75,13 +75,17 @@ body::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;o
 .nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:calc(14px + env(safe-area-inset-top,0px)) 0 14px;transition:padding .5s cubic-bezier(.16,1,.3,1),background .4s,border-color .4s;border-bottom:1px solid transparent}
 .nav.stuck{padding:calc(8px + env(safe-area-inset-top,0px)) 0 8px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom-color:var(--glB);box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.logo{display:flex;align-items:center;gap:8px;flex-shrink:0;z-index:1001;padding:4px 0}
-.logo .atom{height:48px;width:auto;transition:height .4s cubic-bezier(.16,1,.3,1)}
-.logo .logo-word{height:27px;width:auto;transition:height .4s cubic-bezier(.16,1,.3,1),transform .4s}
+/* client logo (3-line lockup, 306×128) beside the animated atom; ≤480px swaps to the wordmark-only SVG via <picture> */
+.logo{--lh:clamp(44px,1.5vw + 30px,52px);--ah:calc(var(--lh) * 1.04);display:flex;align-items:center;gap:clamp(5px,.5vw,8px);flex-shrink:0;min-width:0;z-index:1001;padding:2px 0}
+.logo-pic{display:block;line-height:0}
+.logo .atom{height:var(--ah);width:auto;flex-shrink:0;transition:height .4s cubic-bezier(.16,1,.3,1)}
+.logo .logo-word{display:block;height:var(--lh);width:auto;max-width:none;transition:height .4s cubic-bezier(.16,1,.3,1),transform .4s}
 .logo:hover .logo-word{transform:translateY(-1px)}
-.nav.stuck .logo .atom{height:42px}.nav.stuck .logo .logo-word{height:24px}
-@media(max-width:600px){.logo .atom,.nav.stuck .logo .atom{height:38px}.logo .logo-word,.nav.stuck .logo .logo-word{height:21px}}
-@media(max-width:600px) and (max-height:700px),(orientation:landscape) and (max-height:520px){.nav,.nav.stuck{padding:calc(8px + env(safe-area-inset-top,0px)) 0 8px}.logo .atom,.nav.stuck .logo .atom{height:38px}.logo .logo-word,.nav.stuck .logo .logo-word{height:21px}}
+.nav.stuck .logo{--lh:44px}
+@media(max-width:600px){.logo,.nav.stuck .logo{--lh:40px}}
+@media(max-width:480px){.logo,.nav.stuck .logo{--lh:clamp(21px,1.6vw + 16px,24px);--ah:clamp(34px,3vw + 25px,38px)}}
+@media(max-width:600px) and (max-height:700px),(orientation:landscape) and (max-height:520px){.nav,.nav.stuck{padding:calc(8px + env(safe-area-inset-top,0px)) 0 8px}.logo,.nav.stuck .logo{--lh:40px}}
+@media(max-width:480px) and (max-height:700px){.logo,.nav.stuck .logo{--lh:clamp(21px,1.6vw + 16px,24px);--ah:clamp(34px,3vw + 25px,38px)}}
 /* animated atom mark — rings turn slowly, electrons travel their orbits, the flask bubbles */
 .atom{display:block;overflow:visible}
 .atom-s1{stop-color:#03401a}.atom-s2{stop-color:#00a650}
@@ -235,9 +239,9 @@ body::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;o
 .fg{display:grid;grid-template-columns:1fr;gap:36px;margin-bottom:46px}
 @media(min-width:600px){.fg{grid-template-columns:1fr 1fr}}
 @media(min-width:960px){.fg{grid-template-columns:2fr 1fr 1fr 1fr 1.2fr}}
-.f-brand .fl{display:inline-flex;align-items:center;gap:12px;margin-bottom:16px}
-.f-brand .fl .atom{height:70px;width:auto}
-.f-brand .fl .logo-word{height:56px;width:auto}
+.f-brand .fl{--lh:clamp(58px,4vw + 44px,72px);display:inline-flex;align-items:center;gap:clamp(8px,1vw,12px);margin-bottom:16px;max-width:100%}
+.f-brand .fl .atom{height:calc(var(--lh) * 1.06);width:auto;flex-shrink:0}
+.f-brand .fl .logo-word{height:var(--lh);width:auto;min-width:0}
 .f-brand p{font-size:.82rem;color:var(--text2);line-height:1.8;margin-bottom:16px;max-width:380px}
 .f-soc{display:flex;gap:8px}
 .f-soc a{width:36px;height:36px;border-radius:50%;background:var(--gl);border:1px solid var(--glB);display:grid;place-items:center;transition:all .3s;color:var(--text2)}
@@ -627,3 +631,174 @@ html{scrollbar-width:thin;scrollbar-color:var(--text3) transparent}
 }
 @media(prefers-reduced-motion:reduce){.orb-1,.orb-2,.orb-3,.cbar{animation:none}.camp-i,.camp-i img,.pkm-card{transition:none}}
 @media print{.nav,.wa,.mbar,.cbar,.mod-bg,.pkm,.clb,.cart-dw,.cart-ov,.toast,.burger,.mmenu,.th-btn,.orb,.cg,.bg-mesh,.bg-cross{display:none!important}body{background:#fff!important;color:#052e16!important;padding:0!important}body::after{display:none!important}}
+
+/* ═══ ICONS & ILLUSTRATIONS — packages, panels and tests (markup from assets/icons/icons.js) ═══
+   sizes: xs 16–18 glyph · sm 30–34 list tile · md 40–48 card badge · lg 64–92 header badge · xl 104–240 hero illustration */
+.bi,.bi-x,.bi-ill{--fc:#10b981;--fcI:color-mix(in srgb,var(--fc) 74%,#000);--fcT:color-mix(in srgb,var(--fc) 12%,var(--surface,#fff));--fcB:color-mix(in srgb,var(--fc) 26%,transparent)}
+[data-theme="dark"] :is(.bi,.bi-x,.bi-ill){--fcI:color-mix(in srgb,var(--fc) 60%,#fff);--fcT:color-mix(in srgb,var(--fc) 17%,var(--surface,#0b1610));--fcB:color-mix(in srgb,var(--fc) 36%,transparent)}
+.bi{--bs:44px;--bsw:.45px;position:relative;display:inline-grid;place-items:center;flex-shrink:0;width:var(--bs);height:var(--bs);border-radius:30%;color:var(--fcI);background:var(--fcT);border:1px solid var(--fcB);vertical-align:middle}
+.bi .bi-g{width:58%;height:58%;display:block;position:relative;z-index:1;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:var(--bsw);stroke-linejoin:round;stroke-linecap:round;transform-origin:50% 60%}
+.bi-xs{--bs:clamp(16px,15px + .15vw,18px);--bsw:.7px;background:none;border:0;border-radius:0}.bi-xs .bi-g{width:100%;height:100%}
+.bi-sm{--bs:clamp(30px,28px + .25vw,34px);--bsw:.55px;border-radius:10px}.bi-sm .bi-g{width:62%;height:62%}
+.bi-md{--bs:clamp(40px,36px + .5vw,48px);--bsw:.45px;border-radius:14px}
+.bi-lg{--bs:clamp(64px,52px + 2.2vw,92px);--bsw:.3px;border-radius:24px}
+svg.bi-x.bi-x{width:clamp(16px,15px + .15vw,18px);height:clamp(16px,15px + .15vw,18px);flex-shrink:0;fill:currentColor;stroke:currentColor;stroke-width:.7px;stroke-linejoin:round;stroke-linecap:round;overflow:visible;transform-origin:50% 60%}
+svg.bi-x.bi-c{color:var(--fcI)}
+.bi.bi-inv{--fcI:#fff;--fcT:rgba(255,255,255,.16);--fcB:rgba(255,255,255,.3)}
+/* md/lg orbit badge — a frosted glass tile with two tilted atom orbits around it (echoes the logo). Each orbit is drawn
+   twice with identical motion: .bi-ob behind the tile (far half only) and .bi-of in front (near half only), so the electron
+   and its comet trail pass in front of the tile on the near side and show dimmed through the glass on the far side */
+.bi-orbit{--bs:clamp(48px,44px + .5vw,56px);--fcE:var(--fc);--fcR:var(--fc);--glw:.26;background:none;border:0;border-radius:0;isolation:isolate}
+.bi-lg.bi-orbit{--bs:clamp(70px,56px + 2.6vw,104px)}
+.bi-tile{position:relative;z-index:1;display:grid;place-items:center;width:72%;height:72%;border-radius:30%;border:1px solid var(--fcB);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--fcT) 72%,transparent),color-mix(in srgb,var(--fc) 8%,color-mix(in srgb,var(--surface,#fff) 50%,transparent)));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -9px 14px -11px color-mix(in srgb,var(--fc) 50%,transparent),0 7px 16px -9px color-mix(in srgb,var(--fc) 60%,transparent);
+  -webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);transition:box-shadow .35s;
+  animation:biTile 6.5s ease-in-out var(--ph,0s) infinite;animation-play-state:var(--ps,paused)}
+.bi-orbit .bi-tile .bi-g{width:60%;height:60%}
+.bi-lg .bi-tile{border-radius:28%}
+[data-theme="dark"] .bi-orbit{--fcE:color-mix(in srgb,var(--fc) 50%,#fff);--glw:.38}
+[data-theme="dark"] .bi-tile{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -9px 14px -11px color-mix(in srgb,var(--fc) 60%,transparent),0 8px 20px -10px color-mix(in srgb,var(--fc) 75%,transparent)}
+.bi-inv.bi-orbit{--fcR:#fff;--fcE:#fff;--glw:.35}
+.bi-inv .bi-tile{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);border-color:rgba(255,255,255,.3)}
+.bi-o{position:absolute;left:-12%;top:-12%;width:124%;height:124%;overflow:visible;pointer-events:none;fill:none}
+.bi-ob{z-index:0}.bi-of{z-index:2}
+/* knot-style gap under the near arc so it reads as crossing over the tile, not drawn on the icon */
+.bi-o .bi-gap,.bi-ill .bi-gap{stroke:var(--surface,#fff);stroke-width:3.2;opacity:.8}
+.bi-ill .bi-gap{stroke-width:5}
+.bi-inv .bi-gap{display:none}
+.bi-o .bi-r{stroke:var(--fcR);stroke-width:1.05;stroke-dasharray:100 100}
+.bi-ob .bi-r{opacity:.3}.bi-of .bi-r{opacity:.68;transition:opacity .35s}
+.bi-o .bi-r2{stroke-width:.8}.bi-ob .bi-r2{opacity:.18}.bi-of .bi-r2{opacity:.42}
+.bi-o :is(.bi-e,.bi-t,.bi-e2){transform-box:fill-box;transform-origin:center;offset-anchor:center;offset-rotate:0deg;offset-path:path('M2 32a30 10 0 1 0 60 0a30 10 0 1 0-60 0');
+  animation:biOrb 7.8s linear var(--ph,0s) infinite;animation-play-state:var(--ps,paused)}
+.bi-o .bi-e{fill:var(--fcE);stroke:var(--fcR);stroke-width:3.4;stroke-opacity:var(--glw);paint-order:stroke;transition:stroke-opacity .35s}
+.bi-o .bi-t{fill:var(--fcR);stroke:none}
+.bi-o .bi-t1{opacity:.42;animation-delay:calc(var(--ph,0s) - .16s)}.bi-o .bi-t2{opacity:.2;animation-delay:calc(var(--ph,0s) - .32s)}
+.bi-o .bi-e2{fill:var(--brandO,#f07d1a);stroke:var(--brandO,#f07d1a);stroke-width:2.6;stroke-opacity:.24;paint-order:stroke;offset-path:path('M5 32a27 8 0 1 0 54 0a27 8 0 1 0-54 0');animation-duration:11.6s;animation-delay:calc(var(--ph,0s) * 1.7 - 4s)}
+.bi-ob :is(.bi-e,.bi-e2){opacity:.6}
+.bi-pre{transform-box:view-box;transform-origin:32px 32px;animation:biPre 14s ease-in-out var(--ph,0s) infinite alternate;animation-play-state:var(--ps,paused)}
+.bi-live{--ps:running}
+/* hero illustration */
+.bi-ill{--bsw:.2px;--is:clamp(160px,120px + 8vw,240px);display:block;width:var(--is);max-width:100%;aspect-ratio:1;color:var(--fcI);flex-shrink:0}
+.bi-ill>svg{display:block;width:100%;height:100%;overflow:visible}
+.bi-ill .bi-L{transform-box:view-box;transform-origin:100px 100px}
+.bi-ill .bi-L1{translate:0 calc(var(--pY,0px) * -.35)}.bi-ill .bi-L2{translate:0 calc(var(--pY,0px) * .1)}.bi-ill .bi-L3{translate:0 calc(var(--pY,0px) * .5)}
+.bi-ill .bi-b1{fill:var(--fc);opacity:.1}.bi-ill .bi-b2{fill:var(--fc);opacity:.15}
+[data-theme="dark"] .bi-ill .bi-b1{opacity:.14}[data-theme="dark"] .bi-ill .bi-b2{opacity:.2}
+.bi-ill{--fcE:var(--fc);--glw:.24}[data-theme="dark"] .bi-ill{--fcE:color-mix(in srgb,var(--fc) 50%,#fff);--glw:.34}
+.bi-ill .bi-rings{fill:none;transform-box:view-box;transform-origin:100px 100px;animation:biPre 16s ease-in-out var(--ph,0s) infinite alternate;animation-play-state:var(--ps,paused)}
+.bi-ill .bi-r{stroke:var(--fc);stroke-width:1.5;stroke-dasharray:100 100}
+.bi-ill .bi-rkb .bi-r{opacity:.3}.bi-ill .bi-rkf .bi-r{opacity:.6}.bi-ill .bi-r2{stroke-width:1.1}
+.bi-ill :is(.bi-e,.bi-t){transform-box:fill-box;transform-origin:center;offset-anchor:center;offset-rotate:0deg;offset-path:path('M8 100a92 34 0 1 0 184 0a92 34 0 1 0-184 0');animation:biOrb 12s linear var(--ph,0s) infinite;animation-play-state:var(--ps,paused)}
+.bi-ill .bi-e1{fill:var(--fcE);stroke:var(--fc);stroke-width:6.5;stroke-opacity:var(--glw);paint-order:stroke}
+.bi-ill .bi-t{fill:var(--fc)}.bi-ill .bi-t1{opacity:.4;animation-delay:calc(var(--ph,0s) - .24s)}.bi-ill .bi-t2{opacity:.2;animation-delay:calc(var(--ph,0s) - .48s)}
+.bi-ill .bi-e2{fill:var(--brandO,#f07d1a);stroke:var(--brandO,#f07d1a);stroke-width:5;stroke-opacity:.22;paint-order:stroke;animation-duration:17s;animation-delay:calc(var(--ph,0s) * 1.4 - 7s)}
+.bi-ill .bi-rkb :is(.bi-e1,.bi-e2){opacity:.55}
+.bi-ill .bi-core{fill:var(--fcT);fill-opacity:.82;stroke:var(--fcB);stroke-width:1.5}
+.bi-ill .bi-main{fill:currentColor;stroke:currentColor;stroke-width:var(--bsw);stroke-linejoin:round;transform-box:fill-box;transform-origin:50% 55%;animation:biIdle 6s ease-in-out infinite}
+.bi-ill :is(.bi-main,.bi-bob,.bi-spk){animation-play-state:var(--ps,paused)!important}
+.bi-ill[data-m="pulse"] .bi-main{animation:biBeat 2.6s ease-in-out infinite}
+.bi-ill[data-m="spin"] .bi-main{animation:biTurn 40s linear infinite}
+.bi-ill .bi-sat circle{fill:var(--surface,#fff);stroke:var(--fcB);stroke-width:1.4}
+.bi-ill .bi-sat use{fill:currentColor;stroke:currentColor;stroke-width:.35px;stroke-linejoin:round}
+.bi-ill .bi-bob{animation:biBob 7s ease-in-out infinite}.bi-ill .bi-s2 .bi-bob{animation-delay:-3.5s;animation-duration:8s}
+.bi-ill .bi-spk{fill:var(--fc);opacity:.55;transform-box:fill-box;transform-origin:center;animation:biTw 4s ease-in-out infinite}
+.bi-ill .bi-k2{animation-delay:-1.3s}.bi-ill .bi-k3{animation-delay:-2.2s;fill:var(--brandO,#f07d1a)}.bi-ill .bi-k4{animation-delay:-3s}
+/* reveal once in view (html.bi-anim is only set when motion is allowed) */
+.bi-anim :is(.bi,svg.bi-x):not(.in){opacity:0}
+.bi-anim :is(.bi,svg.bi-x).in{animation:biIn .7s cubic-bezier(.2,1.25,.4,1) var(--bd,0ms) both}
+.bi-anim .bi:not(.in) .bi-r,.bi-anim .bi-ill:not(.in) .bi-r{stroke-dashoffset:100}
+.bi-anim .bi.in .bi-r{transition:stroke-dashoffset 1.3s cubic-bezier(.6,0,.2,1) calc(var(--bd,0ms) + .3s),opacity .35s}
+.bi-anim .bi-ill .bi-L{transition:opacity .8s ease,scale 1.1s cubic-bezier(.2,1.2,.35,1)}
+.bi-anim .bi-ill:not(.in) .bi-L{opacity:0;scale:.8}
+.bi-anim .bi-ill.in .bi-L2{transition-delay:.18s}.bi-anim .bi-ill.in .bi-L3{transition-delay:.42s}
+.bi-anim .bi-ill.in .bi-r{transition:stroke-dashoffset 1.8s cubic-bezier(.6,0,.2,1) .25s}
+/* hover / focus micro-interactions — one per subject motion */
+.bi[data-m="pulse"],svg.bi-x[data-m="pulse"]{--bi-h:biBeat 1.1s ease-in-out infinite}
+.bi[data-m="wobble"],svg.bi-x[data-m="wobble"]{--bi-h:biWobble 1s ease-in-out}
+.bi[data-m="float"],svg.bi-x[data-m="float"]{--bi-h:biFloat 1.8s ease-in-out infinite}
+.bi[data-m="spin"],svg.bi-x[data-m="spin"]{--bi-h:biTurn 3.6s linear infinite}
+.bi[data-m="sway"],svg.bi-x[data-m="sway"]{--bi-h:biSway 1.6s ease-in-out infinite}
+.bi[data-m="bounce"],svg.bi-x[data-m="bounce"]{--bi-h:biBounce 1s cubic-bezier(.3,0,.3,1) infinite}
+.bi[data-m="breathe"],svg.bi-x[data-m="breathe"]{--bi-h:biBreathe 2s ease-in-out infinite}
+.bi[data-m="rock"],svg.bi-x[data-m="rock"]{--bi-h:biRock 1.3s ease-in-out infinite}
+@media(hover:hover){
+  :is(a,button,[role="button"],.bpk,.pcard,.cx-card,.pkm-xs,.pkm-panel,.bmx-card,.bmx-tests li,.cart-item,.mpkg,.pkm-head,.cx-hhead,.rec-result,.cmp th,.bi-hero):hover :is(.bi .bi-g,svg.bi-x){animation:var(--bi-h,none)}
+  :is(a,button,[role="button"],.bpk,.pcard,.cx-card,.pkm-xs,.pkm-panel,.bmx-card,.cart-item,.cmp th,.rr-alt,.pkm-head,.cx-hhead,.rec-result):hover :is(.bi-orbit,.bi-ill){--glw:.6}
+  :is(a,button,[role="button"],.bpk,.pcard,.cx-card,.pkm-xs,.pkm-panel,.bmx-card,.cart-item,.cmp th):hover .bi-of .bi-r{opacity:.95}
+  :is(a,button,[role="button"],.bpk,.pcard,.cx-card,.pkm-xs,.pkm-panel,.bmx-card,.cart-item,.cmp th):hover .bi-tile{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -9px 14px -11px color-mix(in srgb,var(--fc) 55%,transparent),0 10px 22px -8px color-mix(in srgb,var(--fc) 80%,transparent)}
+}
+:is(a,button,[role="button"]):focus-visible :is(.bi .bi-g,svg.bi-x),:is(.bpk,.pcard,.cx-card,.pkm-xs,.bmx-card):focus-within .bi .bi-g{animation:var(--bi-h,none)}
+:is(a,button,[role="button"]):focus-visible .bi-orbit,:is(.bpk,.pcard,.cx-card,.pkm-xs,.bmx-card):focus-within .bi-orbit{--glw:.6}
+@keyframes biIn{from{opacity:0;transform:scale(.55) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes biSpin{to{transform:rotate(360deg)}}
+@keyframes biRun{from{offset-distance:0%}to{offset-distance:100%}}
+/* near side (0–50%) swells, far side (50–100%) shrinks: depth cue. transform (not scale) so the size change happens before the path offset */
+@keyframes biOrb{0%{offset-distance:0%;transform:scale(1)}25%{transform:scale(1.28)}50%{transform:scale(1)}75%{transform:scale(.7)}100%{offset-distance:100%;transform:scale(1)}}
+@keyframes biPre{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes biTile{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
+@keyframes biBeat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.14)}20%{transform:scale(1.02)}30%{transform:scale(1.1)}}
+@keyframes biWobble{0%,100%{transform:none}25%{transform:rotate(-9deg) scale(1.06,.94)}50%{transform:rotate(7deg) scale(.96,1.05)}75%{transform:rotate(-3deg)}}
+@keyframes biFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12%)}}
+@keyframes biTurn{to{transform:rotate(360deg)}}
+@keyframes biSway{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg)}70%{transform:rotate(8deg)}}
+@keyframes biBounce{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-16%) scale(1.04,.97)}60%{transform:translateY(0) scale(1.06,.92)}80%{transform:translateY(-4%)}}
+@keyframes biBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes biRock{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@keyframes biIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
+@keyframes biBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes biTw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:.75;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .bi .bi-g,svg.bi-x,.bi-tile,.bi-o *,.bi-ill *{animation:none!important;transition:none!important}
+  .bi-o .bi-e{offset-distance:11%;transform:scale(1.18)}.bi-o .bi-e2{offset-distance:38%;transform:scale(1.1)}.bi-o .bi-t,.bi-ill .bi-t{opacity:0}
+  .bi-ill .bi-L{translate:none}
+  .bi-ill .bi-e1{offset-distance:13%;transform:scale(1.18)}.bi-ill .bi-e2{offset-distance:62%;transform:scale(.8)}
+}
+
+/* — placements — */
+.pcard-hd{display:flex;align-items:center;gap:12px}
+.pcard-hd h4{flex:1;min-width:0}
+.bpk-top>.bi{margin:2px 0 0 2px}
+.bpk-li li svg.bi-x.bi-x{width:15px;height:15px;margin-top:2px}
+.pkm-head.has-ill{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(12px,2.2vw,24px);align-items:center}
+.pkm-head.has-ill .pkm-chips{grid-column:1/-1}
+.pkm-hill .bi-ill{--is:clamp(68px,44px + 5vw,116px);margin:-4px 0 6px}
+.pkm-ph .bi-sm{--bs:30px;border-radius:9px}
+.pkm-detects span{display:inline-flex;align-items:center;gap:6px}
+.pkm-detects svg.bi-x.bi-x{width:15px;height:15px}
+.pkm-xs .xs-hd{display:flex;align-items:center;gap:9px}
+.pkm-xs .xs-hd small{min-width:0}
+.pkm-up .bi{--bs:54px}
+.cx-hhead{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(14px,3vw,36px);align-items:center}
+.cx-hhead .pkm-chips{grid-column:1/-1}
+.cx-hhead .cxh-ill .bi-ill{--is:clamp(104px,64px + 10vw,224px);margin:-10px 0 0}
+.cx-chips a svg.bi-x.bi-x{width:16px;height:16px}
+.cx-chips a.on svg.bi-x{color:#fff}
+.cx-card .cc-top>.bi{margin:2px 0 0 2px}
+.cx-r>.bi{margin-left:1px}
+.mx-link svg.bi-x.bi-x{width:16px;height:16px;align-self:center;margin-right:-1px}
+.mx-cat .mxc-ic svg.bi-x.bi-x,.co-ic svg.bi-x.bi-x{width:18px;height:18px}
+.mmc-ic svg.bi-x.bi-x{width:22px;height:22px}
+.mmb-item>.bi{--bs:34px}
+.bmx-card .bmx-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bmx-tests li>.bi{margin-top:1px}
+.cart-item>.bi{margin-top:2px}
+.mpkg-h{align-items:center}.mpkg-h .mpkg-name{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.mpkg-list svg.bi-x.bi-x{width:15px;height:15px;margin-top:2px}
+.bi-hero{display:block;aspect-ratio:1;width:var(--hs,clamp(108px,70px + 9vw,200px))}
+.bi-hero .bi-ill{--is:100%;width:100%}
+.bi-hero.fl{float:right;margin:0 0 10px clamp(10px,2vw,22px);shape-outside:circle(48%)}
+.bi-hero.ctr{margin:0 auto 10px}
+@media(max-width:600px){.bi-hero.fl{--hs:clamp(92px,26vw,120px)}}
+.rr-ill{float:right;width:clamp(76px,52px + 5vw,124px);aspect-ratio:1;margin:-10px -6px 4px 12px}
+.rr-ill .bi-ill{--is:100%}
+.rr-cover{display:inline-flex;align-items:center;gap:6px}
+.rr-cover svg.bi-x.bi-x,.cmp-flist svg.bi-x.bi-x{width:15px;height:15px}
+.rr-alt>.bi{--bs:32px}
+:is(.rec-chip,.rec-sxopt,.cmp-tab).on svg.bi-x{color:#fff}
+.cmp thead th .c-ic{display:grid;margin:0 auto 8px}
+.cmp .c-row{display:inline-flex;align-items:center;gap:8px}
+.cmp-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.cmp-panel-h .c-ph{display:flex;align-items:center;gap:12px;min-width:0}
+.rr-ill:empty{display:none}

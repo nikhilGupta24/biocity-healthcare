@@ -405,6 +405,12 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 .radar-c:hover{transform:translateY(-8px);border-color:var(--glBH);background:var(--glH);box-shadow:var(--sh)}
 .radar-c::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accentH));transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.16,1,.3,1)}
 .radar-c:hover::before{transform:scaleX(1)}
+.radar-c::before{z-index:2}
+.radar-img{position:relative;margin:-24px -24px 18px;aspect-ratio:16/9;overflow:hidden;background:var(--surface2);border-bottom:1px solid var(--glB)}
+.radar-img img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.16,1,.3,1)}
+.radar-c:hover .radar-img img{transform:scale(1.05)}
+.radar-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
+.radar-c .radar-meta .radar-date{margin:0}
 .radar-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .radar-ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--accentS);transition:transform .55s cubic-bezier(.16,1,.3,1)}
 .radar-ico .ic{width:22px;height:22px;color:var(--accent);stroke-width:1.9}
@@ -1011,7 +1017,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 
 <!-- NAV -->
 <nav class="nav" id="nav"><div class="w nav-in">
-  <a href="index.html" class="logo" aria-label="Biocity Healthcare — home"><svg class="atom" viewBox="0 0 180 148" aria-hidden="true" focusable="false"><defs><linearGradient id="atomGn" x1="0" y1="0" x2="0" y2="148" gradientUnits="userSpaceOnUse"><stop class="atom-s1" offset="0"/><stop class="atom-s2" offset="1"/></linearGradient></defs><g class="atom-rings" stroke="url(#atomGn)"><g transform="rotate(-4 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e1" r="8.5"/></g><g transform="rotate(62 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e2" r="4.8"/></g><g transform="rotate(-58 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e3" r="4.8"/></g></g><g class="atom-flask"><path class="atom-liq" d="M78.6 77h22.8l4.6 9q1 4-3 4H77q-4 0-3-4z"/><path class="atom-fl" d="M84 55v11l-10 20q-1 4 3 4h26q4 0 3-4L96 66V55M81.5 55h17"/><circle class="atom-in" cx="84.5" cy="84" r="1.7"/><circle class="atom-in" cx="92" cy="86.4" r="1.2"/><circle class="atom-in" cx="97.6" cy="81.6" r="1.4"/><circle class="atom-b" cx="88" cy="48" r="2.2"/><circle class="atom-b atom-b2" cx="94.5" cy="44" r="1.7"/><circle class="atom-b atom-b3" cx="90.5" cy="39.5" r="1.3"/></g></svg><img class="logo-word" src="assets/brand/biocity-wordmark.png" alt="Biocity Healthcare" width="297" height="72"></a>
+  <a href="index.html" class="logo"><svg class="atom" viewBox="0 0 180 148" aria-hidden="true" focusable="false"><defs><linearGradient id="atomGn" x1="0" y1="0" x2="0" y2="148" gradientUnits="userSpaceOnUse"><stop class="atom-s1" offset="0"/><stop class="atom-s2" offset="1"/></linearGradient></defs><g class="atom-rings" stroke="url(#atomGn)"><g transform="rotate(-4 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e1" r="8.5"/></g><g transform="rotate(62 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e2" r="4.8"/></g><g transform="rotate(-58 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e3" r="4.8"/></g></g><g class="atom-flask"><path class="atom-liq" d="M78.6 77h22.8l4.6 9q1 4-3 4H77q-4 0-3-4z"/><path class="atom-fl" d="M84 55v11l-10 20q-1 4 3 4h26q4 0 3-4L96 66V55M81.5 55h17"/><circle class="atom-in" cx="84.5" cy="84" r="1.7"/><circle class="atom-in" cx="92" cy="86.4" r="1.2"/><circle class="atom-in" cx="97.6" cy="81.6" r="1.4"/><circle class="atom-b" cx="88" cy="48" r="2.2"/><circle class="atom-b atom-b2" cx="94.5" cy="44" r="1.7"/><circle class="atom-b atom-b3" cx="90.5" cy="39.5" r="1.3"/></g></svg><picture class="logo-pic"><source media="(max-width:480px)" srcset="assets/brand/biocity-wordmark.svg" width="306" height="73"><img class="logo-word" src="assets/brand/biocity-logo-client.svg" alt="Biocity Healthcare — Preventive Health Care Company" width="306" height="128"></picture></a>
   <div class="nav-links">
     <div class="nl-item nl-wide"><button class="nl-btn" type="button" aria-haspopup="true">Checkups &amp; Tests <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="mega megaX" id="megaCk"><div class="mx-body"><div class="mx-rail"></div><div class="mx-panel">Loading catalog…</div></div></div>
@@ -1019,7 +1025,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
     <div class="nl-item"><button class="nl-btn" type="button" aria-haspopup="true">Company <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="mega"><div class="mega-g c2">
         <a class="mega-a" href="pages/about-us.html"><span class="mega-ic"><svg class="ic"><use href="#i-usercheck"/></svg></span><span class="mega-tx"><b>About Us</b><span>Story, doctors &amp; dieticians</span></span></a>
-        <a class="mega-a" href="pages/certifications.html"><span class="mega-ic"><svg class="ic"><use href="#i-shield"/></svg></span><span class="mega-tx"><b>Certifications</b><span>NABL, ISO 15189 &amp; 8 more</span></span></a>
+        <a class="mega-a" href="pages/certifications.html"><span class="mega-ic"><svg class="ic"><use href="#i-shield"/></svg></span><span class="mega-tx"><b>Certifications</b><span>NABL, ISO 15189 &amp; 7 more</span></span></a>
         <a class="mega-a" href="pages/awards.html"><span class="mega-ic"><svg class="ic"><use href="#i-award"/></svg></span><span class="mega-tx"><b>Awards</b><span>20+ recognitions</span></span></a>
         <a class="mega-a" href="pages/media-coverage.html"><span class="mega-ic"><svg class="ic"><use href="#i-scan"/></svg></span><span class="mega-tx"><b>Media Coverage</b><span>Biocity in the press</span></span></a>
         <a class="mega-a" href="pages/social-activities.html"><span class="mega-ic"><svg class="ic"><use href="#i-leaf"/></svg></span><span class="mega-tx"><b>Social Activities</b><span>Medical camps &amp; CSR</span></span></a>
@@ -1230,6 +1236,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
     <button class="rec-go" onclick="recommend()">Get My Recommendation <svg class="ic"><use href="#i-arrow"/></svg></button>
     <div class="rec-result" id="recRes">
       <div class="rec-result-top"><span class="td" style="width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block"></span>Your personalized match</div>
+      <div class="rr-ill" id="rrIll" aria-hidden="true"></div>
       <h3 id="rrName">—</h3><div class="rr-pr" id="rrPrice">—</div>
       <p id="rrWhy">—</p>
       <div class="rr-covers" id="rrCovers"></div>
@@ -1313,38 +1320,38 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 
 <!-- FROM THE BIOCITY BLOG -->
 <section class="sec radar" id="blog" style="background:var(--bg2)"><div class="w">
-  <div class="head sr sr-u"><div class="tag"><span class="td"></span>From the Biocity Blog</div><h2>Health insights,<br><span class="grad">written by our doctors.</span></h2><p class="sub" style="margin-top:14px">Guides from the Biocity medical team on tests, prevention and reading your reports.</p></div>
+  <div class="head sr sr-u"><div class="tag"><span class="td"></span>From the Biocity Blog</div><h2>Health insights,<br><span class="grad">from the Biocity team.</span></h2><p class="sub" style="margin-top:14px">Practical guides on tests, prevention and everyday health, to read right here on our blog.</p></div>
   <div class="radar-g">
-    <a class="radar-c sr sr-u" href="pages/blog-vitamin-d-deficiency.html">
-      <div class="radar-top"><span class="radar-ico"><svg class="ic"><use href="#i-leaf"/></svg></span><span class="radar-cat">Nutrition</span></div>
-      <span class="radar-date">Jul 15, 2026 · 8 min read</span>
+    <a class="radar-c sr sr-u" href="pages/blog-pcos-diet-plan-what-to-eat-and-avoid.html">
+      <div class="radar-img"><img src="assets/blog/pcos-diet-plan-what-to-eat-and-avoid/card.webp" alt="" width="720" height="480" loading="lazy"></div>
+      <div class="radar-meta"><span class="radar-cat">Women's Health</span><span class="radar-date">Oct 13, 2026 · 8 min read</span></div>
+      <h3>PCOS Diet Plan for Indian Women: What to Eat and Avoid</h3>
+      <p>What to eat, what to limit and how to build balanced Indian meals for PCOS, with dal, roti, millets and all.</p>
+      <div class="radar-ft"><span class="radar-by"><i>B</i>Biocity Healthcare</span><span class="radar-lk">Read article <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+    </a>
+    <a class="radar-c sr sr-u sr-d1" href="pages/blog-how-to-balance-hormones-naturally-diet-exercise.html">
+      <div class="radar-img"><img src="assets/blog/how-to-balance-hormones-naturally-diet-exercise/card.webp" alt="" width="720" height="480" loading="lazy"></div>
+      <div class="radar-meta"><span class="radar-cat">Women's Health</span><span class="radar-date">Oct 12, 2026 · 9 min read</span></div>
+      <h3>How to Balance Hormones Naturally: Diet, Exercise &amp; More</h3>
+      <p>The everyday habits that help your hormones find their balance: sleep, food, movement and stress care.</p>
+      <div class="radar-ft"><span class="radar-by"><i>B</i>Biocity Healthcare</span><span class="radar-lk">Read article <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+    </a>
+    <a class="radar-c sr sr-u sr-d2" href="pages/blog-thyroid-test-in-pregnancy.html">
+      <div class="radar-img"><img src="assets/blog/thyroid-test-in-pregnancy/card.webp" alt="" width="720" height="378" loading="lazy"></div>
+      <div class="radar-meta"><span class="radar-cat">Lab Tests</span><span class="radar-date">Oct 11, 2026 · 7 min read</span></div>
+      <h3>Thyroid Testing in Pregnancy: When and Why It&#8217;s Needed</h3>
+      <p>Why doctors test the thyroid early in pregnancy, what a normal TSH looks like by trimester, and what the test involves.</p>
+      <div class="radar-ft"><span class="radar-by"><i>B</i>Biocity Healthcare</span><span class="radar-lk">Read article <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+    </a>
+    <a class="radar-c sr sr-u sr-d3" href="pages/blog-vitamin-d-deficiency.html">
+      <div class="radar-img"><img src="assets/blog/vitamin-d-deficiency/card.webp" alt="" width="720" height="378" loading="lazy"></div>
+      <div class="radar-meta"><span class="radar-cat">Nutrition</span><span class="radar-date">Jul 15, 2026 · 8 min read</span></div>
       <h3>Vitamin D Deficiency: The Silent Epidemic Affecting 80% of Indians</h3>
       <p>Despite abundant sunlight, India faces a Vitamin D crisis. The symptoms, the risks, and how one blood test puts you back in control.</p>
       <div class="radar-ft"><span class="radar-by"><i>P</i>Dr. Priya Sharma</span><span class="radar-lk">Read article <svg class="ic"><use href="#i-arrow"/></svg></span></div>
     </a>
-    <a class="radar-c sr sr-u sr-d1" href="pages/blog.html">
-      <div class="radar-top"><span class="radar-ico"><svg class="ic"><use href="#i-stethoscope"/></svg></span><span class="radar-cat">Lab Tests</span></div>
-      <span class="radar-date">Jul 10, 2026 · 6 min read</span>
-      <h3>Complete Guide to Full Body Health Checkups in 2026</h3>
-      <p>What tests are included, who needs them, how to prepare, and what your results actually mean.</p>
-      <div class="radar-ft"><span class="radar-by"><i>A</i>Dr. Ankit Mehta</span><span class="radar-lk">Read more <svg class="ic"><use href="#i-arrow"/></svg></span></div>
-    </a>
-    <a class="radar-c sr sr-u sr-d2" href="pages/blog.html">
-      <div class="radar-top"><span class="radar-ico"><svg class="ic"><use href="#i-heart"/></svg></span><span class="radar-cat">Heart Health</span></div>
-      <span class="radar-date">Jul 5, 2026 · 7 min read</span>
-      <h3>Understanding Your Lipid Profile: What Cholesterol Numbers Mean</h3>
-      <p>HDL, LDL, triglycerides, VLDL — decode your lipid report and understand your true cardiovascular risk.</p>
-      <div class="radar-ft"><span class="radar-by"><i>P</i>Dr. Priya Sharma</span><span class="radar-lk">Read more <svg class="ic"><use href="#i-arrow"/></svg></span></div>
-    </a>
-    <a class="radar-c sr sr-u sr-d3" href="pages/blog.html">
-      <div class="radar-top"><span class="radar-ico"><svg class="ic"><use href="#i-droplet"/></svg></span><span class="radar-cat">Diabetes</span></div>
-      <span class="radar-date">Jun 20, 2026 · 6 min read</span>
-      <h3>HbA1c Test: The Gold Standard for Diabetes Monitoring</h3>
-      <p>Why a single fasting sugar test isn't enough — HbA1c reveals your 3-month average and true diabetes risk.</p>
-      <div class="radar-ft"><span class="radar-by"><i>A</i>Dr. Ankit Mehta</span><span class="radar-lk">Read more <svg class="ic"><use href="#i-arrow"/></svg></span></div>
-    </a>
   </div>
-  <div style="text-align:center;margin-top:34px" class="sr sr-u"><a href="pages/blog.html" class="btn btn-g">Read all articles <svg class="ic"><use href="#i-arrow"/></svg></a></div>
+  <div class="pk-more sr sr-u"><a class="btn btn-g" href="pages/blog.html">Read all articles <svg class="ic"><use href="#i-arrow"/></svg></a></div>
 </div></section>
 
 <!-- MEDICAL CAMP GALLERY -->
@@ -1540,7 +1547,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 <!-- FOOTER -->
 <footer class="foot"><div class="w">
   <div class="fg">
-    <div class="f-brand"><a class="fl" href="index.html" aria-label="Biocity Healthcare — home"><svg class="atom" viewBox="0 0 180 148" aria-hidden="true" focusable="false"><defs><linearGradient id="atomGf" x1="0" y1="0" x2="0" y2="148" gradientUnits="userSpaceOnUse"><stop class="atom-s1" offset="0"/><stop class="atom-s2" offset="1"/></linearGradient></defs><g class="atom-rings" stroke="url(#atomGf)"><g transform="rotate(-4 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e1" r="8.5"/></g><g transform="rotate(62 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e2" r="4.8"/></g><g transform="rotate(-58 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e3" r="4.8"/></g></g><g class="atom-flask"><path class="atom-liq" d="M78.6 77h22.8l4.6 9q1 4-3 4H77q-4 0-3-4z"/><path class="atom-fl" d="M84 55v11l-10 20q-1 4 3 4h26q4 0 3-4L96 66V55M81.5 55h17"/><circle class="atom-in" cx="84.5" cy="84" r="1.7"/><circle class="atom-in" cx="92" cy="86.4" r="1.2"/><circle class="atom-in" cx="97.6" cy="81.6" r="1.4"/><circle class="atom-b" cx="88" cy="48" r="2.2"/><circle class="atom-b atom-b2" cx="94.5" cy="44" r="1.7"/><circle class="atom-b atom-b3" cx="90.5" cy="39.5" r="1.3"/></g></svg><img class="logo-word" src="assets/brand/biocity-wordmark-tag.png" alt="Biocity Healthcare — Preventive Health Care Company" width="306" height="128" loading="lazy"></a><p>India's trusted NABL-accredited diagnostics company. Full body health checkups with free home sample collection across 60+ cities.</p><div class="f-soc"><a href="#" aria-label="Facebook"><svg class="ic"><use href="#i-fb"/></svg></a><a href="#" aria-label="Instagram"><svg class="ic"><use href="#i-ig"/></svg></a><a href="#" aria-label="LinkedIn"><svg class="ic"><use href="#i-in"/></svg></a><a href="https://wa.me/918860606141" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ic"><use href="#i-wa"/></svg></a></div></div>
+    <div class="f-brand"><a class="fl" href="index.html"><svg class="atom" viewBox="0 0 180 148" aria-hidden="true" focusable="false"><defs><linearGradient id="atomGf" x1="0" y1="0" x2="0" y2="148" gradientUnits="userSpaceOnUse"><stop class="atom-s1" offset="0"/><stop class="atom-s2" offset="1"/></linearGradient></defs><g class="atom-rings" stroke="url(#atomGf)"><g transform="rotate(-4 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e1" r="8.5"/></g><g transform="rotate(62 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e2" r="4.8"/></g><g transform="rotate(-58 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e3" r="4.8"/></g></g><g class="atom-flask"><path class="atom-liq" d="M78.6 77h22.8l4.6 9q1 4-3 4H77q-4 0-3-4z"/><path class="atom-fl" d="M84 55v11l-10 20q-1 4 3 4h26q4 0 3-4L96 66V55M81.5 55h17"/><circle class="atom-in" cx="84.5" cy="84" r="1.7"/><circle class="atom-in" cx="92" cy="86.4" r="1.2"/><circle class="atom-in" cx="97.6" cy="81.6" r="1.4"/><circle class="atom-b" cx="88" cy="48" r="2.2"/><circle class="atom-b atom-b2" cx="94.5" cy="44" r="1.7"/><circle class="atom-b atom-b3" cx="90.5" cy="39.5" r="1.3"/></g></svg><img class="logo-word" src="assets/brand/biocity-logo-client.svg" alt="Biocity Healthcare — Preventive Health Care Company" width="306" height="128" loading="lazy"></a><p>India's trusted NABL-accredited diagnostics company. Full body health checkups with free home sample collection across 60+ cities.</p><div class="f-soc"><a href="#" aria-label="Facebook"><svg class="ic"><use href="#i-fb"/></svg></a><a href="#" aria-label="Instagram"><svg class="ic"><use href="#i-ig"/></svg></a><a href="#" aria-label="LinkedIn"><svg class="ic"><use href="#i-in"/></svg></a><a href="https://wa.me/918860606141" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ic"><use href="#i-wa"/></svg></a></div></div>
     <div class="fc"><h4>Checkups</h4><ul><li><a href="pages/full-body-checkup.html">Full Body Checkup</a></li><li><a href="pages/preventive-health-checkup.html">Preventive Checkup</a></li><li><a href="pages/condition-diabetes.html">Diabetes Screening</a></li><li><a href="pages/offers.html">Offers &amp; Packages</a></li><li><a href="pages/catalog.html">Full Catalog</a></li></ul></div>
     <div class="fc"><h4>Lab Tests</h4><ul><li><a href="pages/test-cbc.html">Complete Blood Count</a></li><li><a href="pages/test-lipid-profile.html">Lipid Profile</a></li><li><a href="pages/test-thyroid.html">Thyroid Profile</a></li><li><a href="pages/test-vitamin-d.html">Vitamin D</a></li><li><a href="pages/test-kidney-kft.html">Kidney (KFT)</a></li><li><a href="pages/test-blood-sugar.html">Blood Sugar</a></li></ul></div>
     <div class="fc"><h4>Company</h4><ul><li><a href="pages/about-us.html">About Us</a></li><li><a href="pages/certifications.html">Certifications</a></li><li><a href="pages/awards.html">Awards</a></li><li><a href="pages/social-activities.html">Social Activities</a></li><li><a href="pages/media-coverage.html">Media Coverage</a></li><li><a href="pages/blog.html">Health Blog</a></li></ul></div>
@@ -1574,6 +1581,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
   </form>
 </div></div>
 
+<script src="assets/icons/icons.js"></script>
 <script src="assets/site.js"></script>
 <script>
 let bmiAge='adult';
@@ -1587,6 +1595,9 @@ function recProg(){const done=(recAge!==null?1:0)+(recSex!==null?1:0)+(document.
 document.querySelectorAll('#recAges .rec-age').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('#recAges .rec-age').forEach(x=>x.classList.remove('on'));el.classList.add('on');recAge=+el.dataset.age;recProg()}));
 document.querySelectorAll('#recSex .rec-sxopt').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('#recSex .rec-sxopt').forEach(x=>x.classList.remove('on'));el.classList.add('on');recSex=el.dataset.sex;recProg()}));
 document.querySelectorAll('#recChips .rec-chip').forEach(el=>el.addEventListener('click',()=>{el.classList.toggle('on');const k=el.textContent.trim();if(el.classList.contains('on'))recC.add(k);else recC.delete(k);recProg()}));
+/* concern + gender chips take their glyphs from the shared icon mapping (chip text stays the key) */
+(()=>{const B=window.BI;if(!B)return;const fam={'General wellness':'fullbody','Fatigue / Weakness':'stress','Woman':'women','Man':'men'};
+  document.querySelectorAll('#recChips .rec-chip,#recSex .rec-sxopt[data-sex="f"],#recSex .rec-sxopt[data-sex="m"]').forEach(el=>{const k=el.textContent.trim(),i=fam[k]?B.family(fam[k]):B.area(k),s=el.querySelector('svg.ce');if(s&&i.src!=='fallback')s.outerHTML=B.glyph(i,{tint:true,cls:'ce'})})})();
 const CONCERN_KW={'Diabetes / Sugar':/diab|sugar|hba1c|glucose/i,'Heart / Cholesterol':/heart|cardiac|lipid|cholesterol/i,'Thyroid':/thyroid|tsh|\bt3\b|\bt4\b/i,'Fatigue / Weakness':/vitamin|iron|anaemia|anemia|\bb12\b|hemogram|\bcbc\b|complete blood/i,'Vitamin / Bone':/vitamin|bone|calcium|\bd3\b|arthrit/i,'Hormonal / PCOS':/hormon|testoster|estrogen|pcod|pcos|prolactin/i,'Liver / Kidney':/liver|kidney|renal|\blft\b|\bkft\b|creatinine/i,'Cancer screening':/cancer|tumou?r|onco|marker|\bpsa\b|\bcea\b/i,'General wellness':/full body|comprehensive|wellness/i};
 let recPrimaryNum=null;
 function recAddPrimary(){if(recPrimaryNum!=null)Pkg.addPkg(recPrimaryNum);}
@@ -1620,15 +1631,16 @@ function recommend(){
   document.getElementById('rrName').textContent=primary.name;
   document.getElementById('rrPrice').innerHTML=inr(primary.offer_price)+' <s style="opacity:.45;font-weight:400;font-size:.72em">'+inr(was)+'</s> <span style="color:var(--accent);font-size:.62em;font-weight:700;letter-spacing:.04em">'+off+'% OFF</span>';
   document.getElementById('rrWhy').textContent=why;
-  const covers=(primary.components||[]).slice(0,7).map(c=>c.test.split('(')[0].trim());
-  document.getElementById('rrCovers').innerHTML=covers.map(c=>'<span class="rr-cover">'+recEsc(c)+'</span>').join('')+((primary.components||[]).length>7?'<span class="rr-cover more">+'+((primary.components||[]).length-7)+' more</span>':'');
+  const B=window.BIO,ill=document.getElementById('rrIll');
+  if(ill)ill.innerHTML=B.icIll(B.iPkg(primary),{parallax:false});
+  document.getElementById('rrCovers').innerHTML=(primary.components||[]).slice(0,7).map(c=>'<span class="rr-cover">'+B.icG(B.iPanel(c),{tint:true})+recEsc(c.test.split('(')[0].trim())+'</span>').join('')+((primary.components||[]).length>7?'<span class="rr-cover more">+'+((primary.components||[]).length-7)+' more</span>':'');
   document.getElementById('rrView').href='pages/catalog.html?pkg='+primary.num;
   // alternatives matched to each concern + gender
   const seen=new Set([primary.num]);const alts=[];
   concerns.forEach(k=>{const re=CONCERN_KW[k];if(!re)return;const m=PKGS.find(p=>!seen.has(p.num)&&(re.test(p.name)||re.test(p.section_title)||re.test(p._hay||'')));if(m){seen.add(m.num);alts.push({p:m,k});}});
   if(recSex==='f'){const w=PKGS.find(p=>!seen.has(p.num)&&/women|female|gyn|pcod|pcos|ovar/i.test(p.name+' '+p.section_title));if(w){seen.add(w.num);alts.push({p:w,k:"Women's health"});}}
   if(recSex==='m'){const w=PKGS.find(p=>!seen.has(p.num)&&/\bmen\b|male|prostate|testoster/i.test(p.name+' '+p.section_title));if(w){seen.add(w.num);alts.push({p:w,k:"Men's health"});}}
-  document.getElementById('rrAlts').innerHTML=alts.length?('<div class="rr-alts-h">Add-ons matched to your concerns</div>'+alts.slice(0,3).map(a=>`<a class="rr-alt" href="pages/catalog.html?pkg=${a.p.num}" data-num="${a.p.num}"><span class="ra-k">${recEsc(a.k)}</span><span class="ra-n">${recEsc(a.p.name)}</span><span class="ra-pr">${inr(a.p.offer_price)}</span><svg class="ic"><use href="#i-arrow"/></svg></a>`).join('')):'';
+  document.getElementById('rrAlts').innerHTML=alts.length?('<div class="rr-alts-h">Add-ons matched to your concerns</div>'+alts.slice(0,3).map(a=>`<a class="rr-alt" href="pages/catalog.html?pkg=${a.p.num}" data-num="${a.p.num}">${B.icB(B.iPkg(a.p),'sm')}<span class="ra-k">${recEsc(a.k)}</span><span class="ra-n">${recEsc(a.p.name)}</span><span class="ra-pr">${inr(a.p.offer_price)}</span><svg class="ic"><use href="#i-arrow"/></svg></a>`).join('')):'';
   box.classList.add('on');box.scrollIntoView({behavior:'smooth',block:'center'});
   if(window.gtag)gtag('event','recommend',{package:primary.name});
 }
@@ -1727,7 +1739,7 @@ function subscribeNews(e){e.preventDefault();const n=document.getElementById('ne
 /* ===== v4 Shop engine: category tabs, curated strip, catalog search, compare table (data via BIO.catalog) ===== */
 (function(){
   const $=id=>document.getElementById(id);
-  const {inr,esc,fix,priceInfo,reportsWithin,paramCount,testsLabel,Cart,Pkg}=window.BIO;
+  const {inr,esc,fix,priceInfo,reportsWithin,paramCount,testsLabel,Cart,Pkg,icB,icG,iPkg,iTest,iSec,iArea}=window.BIO;
   let PKGS=[],TESTS=[],SECTIONS=[],scope='chk';
   const shortName=n=>n.replace(/ Health Checkup| Full Body Checkup| Checkup| Package/,'');
 
@@ -1766,19 +1778,23 @@ function subscribeNews(e){e.preventDefault();const n=document.getElementById('ne
   function pcardHTML(p){const {was,off}=priceInfo(p.offer_price,p.num);const inCart=Cart.has('p'+p.num);const np=(p.claimed_tests||'').replace(/Test.*/i,'').trim()||paramCount(p);
     return `<div class="pcard">
       <div class="pcard-top"><span class="p-cat">${esc(p.section_short)}</span><span class="p-off">${off}% OFF</span></div>
-      <h4>${esc(p.name)}</h4>
+      <div class="pcard-hd">${icB(iPkg(p),'md')}<h4>${esc(p.name)}</h4></div>
       ${p.about?`<p class="p-about">${esc(aboutLead(p))}</p>`:''}
       <div class="p-meta"><span><svg><use href="#i-activity"/></svg><b>${esc(np)}</b> params</span><span><svg><use href="#i-clock"/></svg>${reportsWithin(p.offer_price)}</span></div>
       <div class="p-price"><span class="p-now">${inr(p.offer_price)}</span><span class="p-was">${inr(was)}</span></div>
       <div class="p-btns"><button class="p-view" type="button" onclick="Pkg.open(${p.num})">View Details</button><button class="p-add ${inCart?'in':''}" type="button" onclick="Pkg.addPkg(${p.num})">${inCart?'✓ Added':'Add to Cart'}</button></div>
     </div>`;}
 
+  /* section tabs take their icon + hue from the shared icon mapping; "Popular" keeps the star */
+  const tabSec=t=>t.id==='popular'?null:iSec(SECTIONS.find(s=>s.id==t.id));
+  const tabHue=(t,i)=>{const x=tabSec(t);return x?BI.hex(x):TAB_COLORS[i%TAB_COLORS.length];};
+  const tabIcon=(t,i)=>{const x=tabSec(t);return x?icG(x):`<svg class="ic"><use href="#${TAB_ICONS[i%TAB_ICONS.length]}"/></svg>`;};
   function tabList(id){return id==='popular'?POPULAR.map(n=>PKGS.find(p=>p.num===n)).filter(Boolean):PKGS.filter(p=>p.section_id==id);}
   function tabLabel(id){if(id==='popular')return'Popular';const s=SECTIONS.find(x=>x.id==id);return s?s.short:'';}
 
   function renderTabs(){
     const tabs=[{id:'popular',label:'Popular'}].concat(SECTIONS.map(s=>({id:s.id,label:s.short})));
-    $('tabbar').innerHTML=tabs.map((t,i)=>`<button class="tab ${t.id==curTab?'on':''}" type="button" data-tab="${t.id}" style="--tc:${TAB_COLORS[i%TAB_COLORS.length]}"><svg><use href="#${TAB_ICONS[i%TAB_ICONS.length]}"/></svg>${esc(t.label)}</button>`).join('');
+    $('tabbar').innerHTML=tabs.map((t,i)=>`<button class="tab ${t.id==curTab?'on':''}" type="button" data-tab="${t.id}" style="--tc:${tabHue(t,i)}">${tabIcon(t,i)}${esc(t.label)}</button>`).join('');
     $('tabbar').querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>{curTab=el.dataset.tab;renderTabs();renderStrip();}));
     renderCatDD();
   }
@@ -1789,10 +1805,10 @@ function subscribeNews(e){e.preventDefault();const n=document.getElementById('ne
     const tabs=[{id:'popular',label:'Popular'}].concat(SECTIONS.map(s=>({id:s.id,label:s.short})));
     const ci=Math.max(0,tabs.findIndex(t=>t.id==curTab)),cur=tabs[ci]||tabs[0];
     const lab=$('catDD').querySelector('.cdd-lab');if(lab)lab.textContent=cur.label;
-    $('catDDBtn').style.setProperty('--tc',TAB_COLORS[ci%TAB_COLORS.length]);
+    $('catDDBtn').style.setProperty('--tc',tabHue(cur,ci));
     const page=curTab==='popular'?'pages/catalog.html':'pages/catalog.html?section='+curTab;
     menu.innerHTML=tabs.map((t,i)=>{const cnt=t.id==='popular'?POPULAR.length:PKGS.filter(p=>p.section_id==t.id).length;
-      return `<div class="cat-opt ${t.id==curTab?'on':''}" data-tab="${t.id}" style="--tc:${TAB_COLORS[i%TAB_COLORS.length]}"><span class="co-ic"><svg class="ic"><use href="#${TAB_ICONS[i%TAB_ICONS.length]}"/></svg></span>${esc(t.label)}<span class="co-c">${cnt}</span></div>`;}).join('')
+      return `<div class="cat-opt ${t.id==curTab?'on':''}" data-tab="${t.id}" style="--tc:${tabHue(t,i)}"><span class="co-ic">${tabIcon(t,i)}</span>${esc(t.label)}<span class="co-c">${cnt}</span></div>`;}).join('')
       +`<a class="co-page" href="${page}"><svg class="ic"><use href="#i-arrow"/></svg>Open full category page</a>`;
     menu.querySelectorAll('.cat-opt').forEach(el=>el.addEventListener('click',()=>{curTab=el.dataset.tab;$('catDD').classList.remove('open');renderTabs();renderStrip();}));
     const all=$('pkAllBtn');if(all){all.href=page;all.firstChild.textContent=curTab==='popular'?'Explore all '+PKGS.length+' packages ':'Explore all '+tabList(curTab).length+' '+cur.label.toLowerCase()+' ';}
@@ -1818,15 +1834,15 @@ function subscribeNews(e){e.preventDefault();const n=document.getElementById('ne
   }
   function results(q){
     q=q.trim().toLowerCase();if(!q)return[];
-    if(scope==='chk')return PKGS.filter(p=>(p._hay||'').includes(q)).slice(0,9).map(p=>{const hint=paramHint(p,q);return {t:'p',name:p.name,sub:hint?('Includes '+fix(hint)):(p.section_title+' · '+testsLabel(p)),pr:p.offer_price,id:p.num,hit:!!hint};});
-    return TESTS.filter(t=>(t._hay||'').includes(q)).slice(0,9).map(t=>({t:'t',name:fix(t.name),sub:t.department||'Lab test',pr:t.offer_price||0,id:t.code||t.name}));
+    if(scope==='chk')return PKGS.filter(p=>(p._hay||'').includes(q)).slice(0,9).map(p=>{const hint=paramHint(p,q);return {t:'p',name:p.name,sub:hint?('Includes '+fix(hint)):(p.section_title+' · '+testsLabel(p)),pr:p.offer_price,id:p.num,hit:!!hint,inf:iPkg(p)};});
+    return TESTS.filter(t=>(t._hay||'').includes(q)).slice(0,9).map(t=>({t:'t',name:fix(t.name),sub:t.department||'Lab test',pr:t.offer_price||0,id:t.code||t.name,inf:iTest(t)}));
   }
   function renderDrop(){
     const q=$('osInput').value,rs=results(q),d=$('osDrop');
     if(!q.trim()){d.classList.remove('on');return;}
     if(!rs.length){d.innerHTML='<div class="os-none">No '+(scope==='chk'?'checkups':'tests')+' match “'+esc(q)+'”</div>';d.classList.add('on');return;}
     d.innerHTML=rs.map(r=>`<div class="os-res" role="button" tabindex="0" data-t="${r.t}" data-id="${esc(String(r.id))}">
-      <span class="r-ic"><svg class="ic"><use href="#${r.t==='p'?'i-shield':'i-droplet'}"/></svg></span>
+      ${icB(r.inf,'sm')||`<span class="r-ic"><svg class="ic"><use href="#${r.t==='p'?'i-shield':'i-droplet'}"/></svg></span>`}
       <span class="r-tx"><b>${esc(r.name)}<span class="os-tag ${r.t==='t'?'t':''}">${r.t==='p'?'Checkup':'Test'}</span></b><span class="${r.hit?'r-hit':''}">${esc(r.sub)}</span></span>
       <span class="r-pr">${inr(r.pr)}</span></div>`).join('');
     d.classList.add('on');
@@ -1844,17 +1860,18 @@ function subscribeNews(e){e.preventDefault();const n=document.getElementById('ne
     const coreLabel='Core panels<span class="ci">'+core.map(r=>r.label.toLowerCase()).join(' · ')+'</span>';
     const pc=p=>p.num===POP?' class="pop"':'';
     const cell=(v,p)=>`<td class="${p.num===POP?'pop ':''}${v?'yes':'no'}">${v?`<svg class="ic"><use href="#i-check"/></svg><span class="c-n">${v} tests</span>`:'<svg class="ic"><use href="#i-x"/></svg>'}</td>`;
-    table.innerHTML='<thead><tr><th></th>'+P.map(p=>`<th${pc(p)}>${esc(shortName(p.name))}<span class="c-sub">${esc(testsLabel(p))}</span><span class="c-pr">${inr(p.offer_price)}</span></th>`).join('')+'</tr></thead><tbody>'
+    const rowIc=label=>icG(iArea(label),{tint:true});
+    table.innerHTML='<thead><tr><th></th>'+P.map(p=>`<th${pc(p)}>${icB(iPkg(p),'md',{cls:'c-ic'})}${esc(shortName(p.name))}<span class="c-sub">${esc(testsLabel(p))}</span><span class="c-pr">${inr(p.offer_price)}</span></th>`).join('')+'</tr></thead><tbody>'
       +'<tr><td>Total parameters<span class="ci">Blood + urine</span></td>'+P.map(p=>`<td${pc(p)}><b class="c-tot">${paramCount(p)}</b></td>`).join('')+'</tr>'
       +`<tr><td>${coreLabel}</td>`+P.map(p=>`<td class="${p.num===POP?'pop ':''}yes"><svg class="ic"><use href="#i-check"/></svg><span class="c-n">${core.length} panels</span></td>`).join('')+'</tr>'
-      +rows.map(r=>`<tr><td>${esc(r.label)}</td>${r.vals.map((v,i)=>cell(v,P[i])).join('')}</tr>`).join('')
+      +rows.map(r=>`<tr><td><span class="c-row">${rowIc(r.label)}${esc(r.label)}</span></td>${r.vals.map((v,i)=>cell(v,P[i])).join('')}</tr>`).join('')
       +'<tr><td>Reports within</td>'+P.map(p=>`<td${pc(p)}>${reportsWithin(p.offer_price)}</td>`).join('')+'</tr>'
       +'<tr class="c-book"><td>Every parameter</td>'+P.map(p=>`<td${pc(p)}><a href="pages/catalog.html?pkg=${p.num}" data-open="${p.num}">View &amp; book</a></td>`).join('')+'</tr></tbody>';
     table.addEventListener('click',e=>{const a=e.target.closest('[data-open]');if(a){e.preventDefault();Pkg.open(a.dataset.open);}});
     let sel=Math.max(0,P.findIndex(p=>p.num===POP));
     function renderMob(){const p=P[sel];
-      host.innerHTML='<div class="cmp-tabs">'+P.map((x,i)=>`<button type="button" class="cmp-tab${i===sel?' on':''}" data-i="${i}">${esc(shortName(x.name))}</button>`).join('')+'</div>'
-        +`<div class="cmp-panel"><div class="cmp-panel-h"><h4>${esc(p.name)}</h4><span class="cmp-panel-pr">${inr(p.offer_price)}</span></div><div class="cmp-panel-best">${esc(testsLabel(p))} · reports in ${reportsWithin(p.offer_price)}</div><ul class="cmp-flist"><li class="yes"><svg class="ic"><use href="#i-check"/></svg>Core panels<span class="fval">${core.length} panels</span></li>${rows.map(r=>{const v=r.vals[sel];return v?`<li class="yes"><svg class="ic"><use href="#i-check"/></svg>${esc(r.label)}<span class="fval">${v} tests</span></li>`:`<li class="no"><svg class="ic"><use href="#i-x"/></svg>${esc(r.label)}</li>`;}).join('')}</ul><button type="button" class="cmp-book">View details &amp; book</button></div>`;
+      host.innerHTML='<div class="cmp-tabs">'+P.map((x,i)=>`<button type="button" class="cmp-tab${i===sel?' on':''}" data-i="${i}">${icG(iPkg(x),{tint:i!==sel})}${esc(shortName(x.name))}</button>`).join('')+'</div>'
+        +`<div class="cmp-panel"><div class="cmp-panel-h"><h4 class="c-ph">${icB(iPkg(p),'md')}<span>${esc(p.name)}</span></h4><span class="cmp-panel-pr">${inr(p.offer_price)}</span></div><div class="cmp-panel-best">${esc(testsLabel(p))} · reports in ${reportsWithin(p.offer_price)}</div><ul class="cmp-flist"><li class="yes"><svg class="ic"><use href="#i-check"/></svg>Core panels<span class="fval">${core.length} panels</span></li>${rows.map(r=>{const v=r.vals[sel];return v?`<li class="yes"><svg class="ic"><use href="#i-check"/></svg>${rowIc(r.label)}${esc(r.label)}<span class="fval">${v} tests</span></li>`:`<li class="no"><svg class="ic"><use href="#i-x"/></svg>${esc(r.label)}</li>`;}).join('')}</ul><button type="button" class="cmp-book">View details &amp; book</button></div>`;
       host.querySelectorAll('.cmp-tab').forEach(b=>b.addEventListener('click',()=>{sel=+b.dataset.i;renderMob();}));
       host.querySelector('.cmp-book').addEventListener('click',()=>Pkg.open(p.num));
     }
