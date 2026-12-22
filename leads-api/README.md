@@ -106,6 +106,7 @@ Error responses never contain internal details. PHP errors go to `storage/logs/p
 ### 1.4 Notifications
 
 - **Email (SMTP)** to `NOTIFY_TO`: subject `New lead #123: Booking — Name · City`; HTML + plain text with form, name, phone (`+91 98765 43210`), email, city, package, cart items with prices, message, consent flags + version, campaign/UTM, referrer, page, time (IST), an **Open in dashboard** button and a **Call now** `tel:` link. `Reply-To` is the visitor's email when given. Built-in SMTP client: implicit TLS (465), STARTTLS (587) or plain (local only), AUTH PLAIN/LOGIN, certificate verification on by default.
+- **Email without a mailbox (`MAIL_TRANSPORT` `phpmail`):** sends the same messages (HTML + text, attachments for the digest/backup included) through the host's PHP `mail()`, from `MAIL_FROM` (e.g. `no-reply@biocityhealthcare.com`, display name `MAIL_FROM_NAME`), with the visitor as `Reply-To`. `SMTP_*` is ignored. Used until the `leads@` mailbox exists; switch to `smtp` then. "Accepted" only means the host's mail system took the message — check the inbox (and spam), because SPF for `biocityhealthcare.com` may not cover Hostinger's servers.
 - **Telegram (optional):** short message to a group; by default only the first name and a masked phone (`98xxxxxx10`) plus the dashboard link (`TELEGRAM_INCLUDE_PII`).
 - **Google Sheet (optional):** POSTs the lead row to an Apps Script web app (see [section 8](#8-reference-optional-integrations)).
 - Failed emails are retried by the daily cron for leads from the last 48 hours.
@@ -396,7 +397,7 @@ php -r '$s=@stream_socket_client("tcp://mail.biocityhealthcare.com:587",$e,$m,10
 - [ ] **Fallbacks if outbound SMTP is blocked entirely:**
   1. **Telegram-only alerts** (no code change): fill `TELEGRAM_*`; the team works leads from the dashboard; the digest won't arrive.
   2. **Google Apps Script** (no code change): enable the sheet webhook; the Apps Script can also send an email with `MailApp` from the Google account (see section 8).
-  3. **Hostinger's own mail** (PHP `mail()` / Hostinger SMTP): needs a small code change (the mailer only speaks SMTP today) and a Hostinger mailbox, which would need DNS/MX changes for the domain — not allowed in this phase, and mail sent from Hostinger's servers as `@biocityhealthcare.com` may fail SPF and land in spam.
+  3. **Hostinger's PHP `mail()`** (no code change, no mailbox, no DNS change): `'MAIL_TRANSPORT' => 'phpmail'`, `'MAIL_FROM' => 'no-reply@biocityhealthcare.com'`, `'MAIL_FROM_NAME' => 'Biocity Website'`. Mail sent from Hostinger's servers as `@biocityhealthcare.com` may fail SPF and land in spam — check the spam folder and have the team mark it "not spam"; move to `smtp` once the `leads@` mailbox exists.
 #### Visitor IP behind Hostinger CDN
 
 If `web.` stays behind Hostinger CDN, PHP's `REMOTE_ADDR` may be the CDN's address. Then **all visitors share one rate-limit bucket** (8 leads per 10 minutes for the whole site), the `ip_hash` is useless and `ADMIN_ALLOWED_IPS` can't work. Check and fix:
@@ -510,13 +511,14 @@ All keys are read through `Config::get/str/int/list`. Lists accept a PHP array o
 | `TIMEZONE` | `Asia/Kolkata` | All timestamps are written by PHP in this zone. |
 | `NOTIFY_TO` | — | Recipients of each new-lead email (comma-separated). Empty = no lead emails. |
 | `DIGEST_TO` | `''` | Digest recipients; empty = `NOTIFY_TO`. |
-| `SMTP_HOST` | `''` | Empty disables all email (lead alerts, retries, digest). |
+| `MAIL_TRANSPORT` | `smtp` | `smtp` = log in to `SMTP_HOST`; `phpmail` = the host's PHP `mail()` (no mailbox needed; `SMTP_*` ignored). |
+| `SMTP_HOST` | `''` | With `smtp`: empty disables all email (lead alerts, retries, digest). |
 | `SMTP_PORT` | `465` in example | 465 with `ssl`, 587 with `tls`, 1025 for Mailpit. |
 | `SMTP_SECURE` | `ssl` in example | `ssl` = implicit TLS, `tls` = STARTTLS (required — fails if the server doesn't offer it), `''` = plain (local only). |
 | `SMTP_USER`, `SMTP_PASS` | — | Login for the `leads@` mailbox. |
 | `SMTP_TIMEOUT` | `15` | Seconds per SMTP connection. |
 | `SMTP_VERIFY_PEER` | `true` | Verify the mail server certificate. Keep `true` in production. |
-| `MAIL_FROM`, `MAIL_FROM_NAME` | `leads@…`, `Biocity Leads` | Sender shown on notifications; should be the authenticated mailbox. |
+| `MAIL_FROM`, `MAIL_FROM_NAME` | `leads@…`, `Biocity Leads` | Sender shown on notifications; with `smtp` it should be the authenticated mailbox, with `phpmail` it is also the envelope sender (`-f`). |
 | `TURNSTILE_SECRET` | `''` | Cloudflare Turnstile secret key. Has no effect unless `TURNSTILE_ENFORCE` is also `true`. |
 | `TURNSTILE_ENFORCE` | `false` | `true` + a secret = every lead must carry a valid `turnstile` token (`400 captcha` otherwise). Set only after the site with `turnstileSiteKey` is live. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | `''` | Both set = Telegram alert per lead. |

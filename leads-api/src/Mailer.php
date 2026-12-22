@@ -4,9 +4,10 @@ declare(strict_types=1);
 namespace Leads;
 
 /**
- * Minimal SMTP client (written for this project, no third-party code):
- * implicit TLS (465), STARTTLS (587) or plain (local Mailpit), AUTH PLAIN/LOGIN,
- * multipart/alternative HTML + text, optional attachments.
+ * Minimal mailer (written for this project, no third-party code).
+ * MAIL_TRANSPORT 'smtp' (default): implicit TLS (465), STARTTLS (587) or plain (local Mailpit), AUTH PLAIN/LOGIN.
+ * MAIL_TRANSPORT 'phpmail': the host's PHP mail() (sendmail), no mailbox needed.
+ * Both send multipart/alternative HTML + text with optional attachments.
  */
 final class Mailer
 {
@@ -20,10 +21,23 @@ final class Mailer
 
     public static function fromConfig(): ?self
     {
+        $transport = strtolower(Config::str('MAIL_TRANSPORT', 'smtp'));
+        if ($transport === 'phpmail') {
+            if (!function_exists('mail')) {
+                error_log('leads-api: MAIL_TRANSPORT is phpmail but mail() is disabled on this host');
+                return null;
+            }
+            return new self([
+                'transport' => 'phpmail',
+                'from' => Config::str('MAIL_FROM'),
+                'from_name' => Config::str('MAIL_FROM_NAME', 'Biocity Leads'),
+            ]);
+        }
         if (Config::str('SMTP_HOST') === '') {
             return null;
         }
         return new self([
+            'transport' => 'smtp',
             'host' => Config::str('SMTP_HOST'),
             'port' => Config::int('SMTP_PORT', 465),
             'secure' => strtolower(Config::str('SMTP_SECURE', 'ssl')),
@@ -45,9 +59,20 @@ final class Mailer
         $to = array_values(array_filter(array_map([self::class, 'cleanAddress'], $to)));
         $from = self::cleanAddress($this->cfg['from']);
         if (!$to || $from === null) {
-            throw new \RuntimeException('SMTP: no valid recipient or sender');
+            throw new \RuntimeException('Mail: no valid recipient or sender');
         }
-        $message = $this->build($to, $from, $subject, $html, $text, $opt);
+        [$headers, $body] = $this->build($from, $html, $text, $opt);
+        if ($this->cfg['transport'] === 'phpmail') {
+            $this->log[] = '> mail() to ' . count($to) . ' recipient(s)';
+            if (!mail(implode(', ', $to), self::header($subject), $body, implode("\r\n", $headers), '-f' . $from)) {
+                $err = error_get_last();
+                throw new \RuntimeException('mail(): not accepted for delivery' . ($err ? ' (' . $err['message'] . ')' : ''));
+            }
+            $this->log[] = '< accepted';
+            return;
+        }
+        array_splice($headers, 2, 0, ['To: ' . implode(', ', $to), 'Subject: ' . self::header($subject)]);
+        $message = implode("\r\n", $headers) . "\r\n\r\n" . $body;
         try {
             $this->connect();
             $this->cmd('MAIL FROM:<' . $from . '>', [250]);
@@ -179,14 +204,16 @@ final class Mailer
         return '=?UTF-8?B?' . base64_encode($s) . '?=';
     }
 
-    private function build(array $to, string $from, string $subject, string $html, string $text, array $opt): string
+    /**
+     * To and Subject are added by the caller (mail() sets them itself).
+     * @return array{0:list<string>,1:string} [header lines, MIME body]
+     */
+    private function build(string $from, string $html, string $text, array $opt): array
     {
         $domain = substr(strrchr($from, '@') ?: '@localhost', 1);
         $h = [
             'Date: ' . date('r'),
             'From: ' . self::header($this->cfg['from_name']) . ' <' . $from . '>',
-            'To: ' . implode(', ', $to),
-            'Subject: ' . self::header($subject),
             'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $domain . '>',
             'MIME-Version: 1.0',
             'Auto-Submitted: auto-generated',
@@ -205,7 +232,7 @@ final class Mailer
         $atts = $opt['attachments'] ?? [];
         if (!$atts) {
             $h[] = 'Content-Type: multipart/alternative; boundary="' . $alt . '"';
-            return implode("\r\n", $h) . "\r\n\r\n" . $altBody;
+            return [$h, $altBody];
         }
         $mix = 'mix_' . bin2hex(random_bytes(8));
         $h[] = 'Content-Type: multipart/mixed; boundary="' . $mix . '"';
@@ -215,6 +242,6 @@ final class Mailer
             $body .= "--$mix\r\nContent-Type: $mime; name=\"$name\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"$name\"\r\n\r\n"
                 . chunk_split(base64_encode($bytes));
         }
-        return implode("\r\n", $h) . "\r\n\r\n" . $body . "--$mix--\r\n";
+        return [$h, $body . "--$mix--\r\n"];
     }
 }

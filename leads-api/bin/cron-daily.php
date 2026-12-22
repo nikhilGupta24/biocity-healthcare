@@ -129,7 +129,7 @@ if ($dry) {
         error_log('digest: ' . $e->getMessage());
     }
 } else {
-    $out('digest skipped (SMTP or recipients not configured)');
+    $out('digest skipped (email or recipients not configured)');
 }
 
 /* 3. full backup: every lead (current state) + every note, gzipped CSV → storage/backups/ and/or BACKUP_TO */
@@ -153,7 +153,7 @@ if ($keep > 0 || $backupTo) {
                 Backup::email($mailer, $backupTo, $backup['files'], $stamp, $backup['leads']);
                 $out('full backup emailed to ' . implode(', ', $backupTo));
             } elseif ($backupTo) {
-                $out('full backup email skipped (SMTP not configured)');
+                $out('full backup email skipped (email not configured)');
             }
         }
     } catch (\Throwable $e) {
