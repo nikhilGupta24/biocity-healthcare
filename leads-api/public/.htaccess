@@ -6,6 +6,11 @@ ServerSignature Off
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # On Hostinger this folder is public_html/web of the main site, so it is also reachable as
+  # biocityhealthcare.com/web/… — send those requests to the API host. Remove if the folder moves.
+  RewriteCond %{HTTP_HOST} ^(www\.)?biocityhealthcare\.com$ [NC]
+  RewriteCond %{REQUEST_URI} ^/web(/|$)
+  RewriteRule ^(.*)$ https://web.biocityhealthcare.com/$1 [L,R=301]
   # Force HTTPS (works behind Hostinger's proxy too)
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https

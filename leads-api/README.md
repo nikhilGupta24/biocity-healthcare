@@ -277,24 +277,27 @@ Facts checked on 2026-12-22 with read-only `dig`: nameservers are Hostinger (`ns
 
 `public/_boot.php` looks for `src/bootstrap.php` in, in order: `$LEADS_API_ROOT` (SetEnv), the folder **above** the folder `_boot.php` is in, and `<that folder>/../../leads-api`. Any candidate inside a `public_html` folder or inside the document root is **refused**, so `config.php` and `storage/` can never end up web-readable. If nothing valid is found, every endpoint answers a generic `500 {"ok":false,"error":"server"}` (no paths in the response; the reason goes to the PHP error log). `src/bootstrap.php` then loads `config.php` and creates `storage/` next to `src/`. So no code changes are needed for either layout below.
 
-**Layout A — recommended (website slot; `public_html` is fixed by Hostinger):**
+**Layout as deployed (2026-12-22).** On Biocity's Single plan `web.biocityhealthcare.com` is a **subdomain of the main site** (hPanel → web. → Domains: "Opens /public_html/web"), so its document root is a folder *inside* the WordPress `public_html`. There is no separate `domains/web.biocityhealthcare.com/` folder. The private files therefore live in a new folder beside (not inside) WordPress's `public_html`:
 
 ```
-/home/u<ID>/domains/web.biocityhealthcare.com/
-├── public_html/            ← CONTENTS of leads-api/public/ (incl. .htaccess, _boot.php, admin/ with its .htaccess)
-│   ├── .htaccess
-│   ├── _boot.php
-│   ├── lead.php  health.php  index.php  robots.txt
-│   └── admin/ (…php, .htaccess, assets/)
-├── src/                    ← leads-api/src/
-├── bin/                    ← leads-api/bin/  (create-admin.php, cron-daily.php)
-├── config.php              ← created ON THE SERVER from config.example.php (chmod 600)
-└── storage/                ← created automatically (logs/, sessions/); chmod 700
+/home/u344668517/domains/biocityhealthcare.com/
+├── public_html/                 ← WordPress (live site) — never touched
+│   └── web/                     ← document root of web.biocityhealthcare.com = CONTENTS of leads-api/public/
+│       ├── .htaccess  _boot.php  lead.php  health.php  index.php  robots.txt
+│       └── admin/ (…php, .htaccess, assets/)
+└── leads-api/                   ← private, outside public_html
+    ├── src/  bin/  schema.sql
+    ├── config.php               ← created on the server from config.example.php (chmod 600)
+    └── storage/                 ← logs/, sessions/, backups/ (chmod 700)
 ```
 
-- `_boot.php` → `dirname(public_html)` = `…/domains/web.biocityhealthcare.com` → finds `src/bootstrap.php`.
-- Cron path: `/home/u<ID>/domains/web.biocityhealthcare.com/bin/cron-daily.php`.
-- Confirm the exact path in hPanel → File Manager (the `u<ID>` number is shown there and in the SSH details).
+- `_boot.php` (in `public_html/web/`) → third candidate `dirname(__DIR__, 2) . '/leads-api'` = `…/domains/biocityhealthcare.com/leads-api` → not under `/public_html/` nor the document root → accepted. No `SetEnv` needed.
+- Because the folder sits inside WordPress's `public_html`, it is also reachable as `https://biocityhealthcare.com/web/…`; `public/.htaccess` 301-redirects those requests to `https://web.biocityhealthcare.com/…` (rule only lives in that folder, WordPress is unaffected). Remove that rule if the folder moves.
+- Cron path: `/home/u344668517/domains/biocityhealthcare.com/leads-api/bin/cron-daily.php`.
+- **FTP:** the Single plan allows only **one** extra FTP account. hPanel can scope it to one folder only, so the deployment used `u344668517.bcleadsapp` (host = the IP hPanel shows, FTPS on 21; `ftp.biocityhealthcare.com` does not resolve) scoped first to `/leads-api`, temporarily re-created for `/public_html/web` to upload the public files, then re-created for `/leads-api` (its current scope). To change public files later, re-create it for `/public_html/web` the same way (or use File Manager). Passwords: hPanel → web. → Files → FTP Accounts → Change password.
+- Hostinger CDN is active on `web.` but already puts the visitor IP into `REMOTE_ADDR` (checked with `DEBUG_HEADERS`), so `TRUSTED_PROXY_HEADER` / `TRUSTED_PROXIES` stay empty.
+
+**Layout for a separate website slot** (if `web.` ever becomes its own website with `domains/web.biocityhealthcare.com/public_html`): public files in that `public_html/`, and `src/`, `bin/`, `config.php`, `storage/` one level above it — `_boot.php` finds them via `dirname(public_html)`.
 
 **Layout B — if `web.` is a subdomain whose document root you can choose:** upload the whole `leads-api/` folder (without `config.php`/`storage/`) to e.g. `/home/u<ID>/domains/<site>/leads-api/` and set the subdomain's document root to `…/leads-api/public`. Then `config.php`, `src/`, `bin/`, `storage/` sit in `…/leads-api/`.
 
@@ -316,7 +319,7 @@ Upload checklist:
 
 ### (e) `config.php` on the server
 
-Create `/home/u<ID>/domains/web.biocityhealthcare.com/config.php` by copying `config.example.php` and filling in (see [section 7](#7-reference-every-configphp-setting) for every key):
+Create `/home/u344668517/domains/biocityhealthcare.com/leads-api/config.php` (as deployed; deployed DB/user: `u344668517_bcleads`, host `localhost`; email via `'MAIL_TRANSPORT' => 'phpmail'` from `no-reply@biocityhealthcare.com` until the `leads@` mailbox exists) by copying `config.example.php` and filling in (see [section 7](#7-reference-every-configphp-setting) for every key):
 
 ```php
 'DB_DSN'  => 'mysql:host=localhost;dbname=u<ID>_leads;charset=utf8mb4',
@@ -354,7 +357,7 @@ Create `/home/u<ID>/domains/web.biocityhealthcare.com/config.php` by copying `co
 **With SSH** (hPanel → Advanced → SSH Access → enable, note host/port/user):
 
 ```bash
-cd ~/domains/web.biocityhealthcare.com
+cd ~/domains/biocityhealthcare.com/leads-api
 php -v                                   # must be 8.1+; if not, use the versioned binary, e.g. /usr/bin/php8.2
 php bin/create-admin.php akhil --name="Akhil" --email=akhil@biocityhealthcare.com
 #   prompts for the password twice (hidden). Where shell_exec/stty are disabled it refuses to prompt; then use:
@@ -373,11 +376,13 @@ Then sign in at `https://web.biocityhealthcare.com/admin/`, turn on 2FA (Account
 
 ### (g) Cron
 
-- [ ] hPanel → web. → **Advanced → Cron Jobs → Custom**. Daily at 08:00 IST (server cron is usually UTC → `30 2 * * *`; check the time zone hPanel shows):
+- [x] hPanel → web. → **Advanced → Cron Jobs → Custom**. Daily at 08:00 IST (server clock is UTC → `30 2 * * *`). As deployed:
 
 ```
-30 2 * * *  /usr/bin/php8.2 /home/u<ID>/domains/web.biocityhealthcare.com/bin/cron-daily.php >/dev/null 2>&1
+30 2 * * *  /opt/alt/php82/usr/bin/php /home/u344668517/domains/biocityhealthcare.com/leads-api/bin/cron-daily.php >> /home/u344668517/domains/biocityhealthcare.com/leads-api/storage/logs/cron.log 2>&1
 ```
+
+  hPanel's cron list has **Run now** and **View Output** (it shows the script's output from the latest run; `cron.log` may stay empty). Hostinger's versioned CLI binaries are `/opt/alt/phpXY/usr/bin/php`; the form's "PHP" mode uses `/usr/bin/php`, whose version isn't guaranteed.
 
 - [ ] **Call the right PHP binary.** Cron jobs do not use the website's PHP version: a plain `php` / `/usr/bin/php` may be older than 8.1. Use the versioned binary matching hPanel → Advanced → PHP Configuration (e.g. `/usr/bin/php8.2`, `/usr/bin/php8.3`, or the exact path hPanel's cron form suggests). Over SSH, `ls /usr/bin/php*` lists them; `/usr/bin/php8.2 -v` must say 8.1+. With the wrong binary the script exits with "leads-api needs PHP 8.1 or newer…".
 - [ ] Test once over SSH with that same binary: `/usr/bin/php8.2 bin/cron-daily.php --dry-run`, then without `--dry-run`; confirm the digest arrives and `storage/backups/` has today's two `.csv.gz` files (and the backup email, if `BACKUP_TO` is set). While testing, drop `>/dev/null 2>&1` (or send it to a log file) so errors are visible.
