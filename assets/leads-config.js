@@ -1,5 +1,5 @@
 window.BIO_LEADS_CONFIG={
-  enabled:false,
+  enabled:true,
   productionEndpoint:'https://web.biocityhealthcare.com/lead.php',
   localEndpoint:'http://127.0.0.1:8090/lead.php',
   localHosts:['127.0.0.1','localhost'],
