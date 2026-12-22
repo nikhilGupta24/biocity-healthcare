@@ -595,3 +595,97 @@ Off by default on both sides. The website renders a widget only when it has a si
 4. Only then, in `config.php`: `'TURNSTILE_SECRET' => '<secret>'`, `'TURNSTILE_ENFORCE' => true`. Submit again: success. A `curl` without a token now gets `400 {"error":"captcha"}`.
 
 To switch off: `TURNSTILE_ENFORCE => false` (no website change). Cloudflare's test keys for local checks: site `1x00000000000000000000AA` (always passes), secret `1x0000000000000000000000000000000AA` (always passes) / `2x0000000000000000000000000000000AA` (always fails). If the website pages ever get a Content-Security-Policy, allow `https://challenges.cloudflare.com` in `script-src` and `frame-src`.
+
+## 9. Dashboard v2 (insights, pipeline, follow-ups)
+
+Built and tested locally on 2026-12-22. **Not deployed yet.** It needs migration `002` *before* the new code goes live (see the deploy checklist below).
+
+### What's new
+
+| Page | What it does |
+|---|---|
+| **Overview** (`overview.php`, the home page after sign-in) | KPI cards for any window (today / 7 / 30 / 90 days / all / custom) with ▲▼ change vs the previous window of the same length: total leads, new and not contacted, contacted (contact rate), booked, conversion, median first response, overdue follow-ups, estimated open pipeline and booked value. Also: leads per day (per week for windows over 92 days) stacked by status, form or channel; a conversion funnel with drop-off; speed-to-lead buckets (≤ 5 min, ≤ 30 min, ≤ 2 h, > 2 h); the SLA breach list; a weekday × hour heatmap; top packages and tests with value; leads by form, landing page, city, channel (with source / medium / campaign detail), device; newsletter sign-ups and marketing-consent rate; repeat submitters; staff leaderboard; lost reasons. Every filter is in the URL, so a view can be shared by copying the link. Clicking a bar or row opens the matching leads. |
+| **Leads** (`index.php`) | Saved views (My open leads, New & unassigned, Overdue follow-ups, Booked this week, Junk) with counts, quick search (name, phone, email, city, package, #id), sortable columns, pagination (25 / 50 / 100), status menus in each row, "waiting 12 min" SLA timers, call and WhatsApp buttons (WhatsApp opens with a polite pre-filled message), and bulk actions (status, assign, export selected). Keyboard: `/` search, `j`/`k` move, `x` select, `Enter` open, `g o`/`g l`/`g p`/`g f`/`g t` jump between pages, `?` shows the list. |
+| **Pipeline** (`pipeline.php`) | Kanban board by status. Drag a card to change its status (a CSRF-protected POST). Moving to Not reachable or Junk asks for a lost reason. Every card also has a "Move to" menu, which works with the keyboard, on phones and without JavaScript. Newsletter sign-ups are left out unless that form is filtered. |
+| **Lead detail** (`lead.php`) | A single timeline (submission, notification, status changes, notes, assignments, follow-ups), first-response time, estimated value, lost-reason picker, follow-up presets (in 1 h, this evening, tomorrow 10 AM, in 3 days, next Monday, done), "Assign to me", channel / UTM / device / page, and other leads from the same phone. |
+| **Follow-ups** (`followups.php`) | Overdue, later today and the next 14 days, each with call, WhatsApp, "+1 day" and "Done". The nav badge shows the overdue count. |
+| **Team** (`team.php`) | Staff leaderboard: assigned, contacted, booked, conversion, median first response, % within SLA, booked value, open and overdue per person. |
+| **Export** | CSV of the current filtered view or of selected rows. Admin only, audit-logged, protected against formula injection, and includes the new insight columns. |
+
+Also: the Biocity logo, light and dark themes, phone layouts (table rows become cards, the filter panel folds away), empty states, shimmer placeholders while the next page loads, focus outlines, a skip link, `aria-sort` on sortable headers, and WCAG AA text contrast. Charts are inline SVG drawn on the server: no libraries, no CDNs, and the CSP is unchanged (`'self'` only, no inline styles or scripts). `stats.php` now redirects to the Overview.
+
+**Definitions.** *Sales leads* are all forms except the two newsletters. Only sales leads count towards the funnel, response time and SLA. *Contacted* means status Contacted or Booked. *Conversion* is booked ÷ (sales leads − junk). *Response time* is the time from submission to `first_contacted_at`, counting only minutes between 06:00 and 22:00 IST, so a lead that arrives at 11 PM is not "late" overnight. The *SLA* is first contact within 30 minutes of those business minutes. *Estimated value* comes from the prices the visitor saw (cart item prices, or the "Package — ₹1,459" label from the booking modal). It is a guide, not revenue. *Channels* are derived from UTM, click IDs and referrer: paid search, paid social, social, WhatsApp, email, organic search, other campaigns, referral, direct.
+
+**Roles.** Admins see everything. By default, staff see their own and unassigned leads on every page, and a chip under the filters switches them to the whole team. Staff still cannot manage users, see the audit log or export. To hide other staff members' leads completely (list, detail, actions and team view), add `'STAFF_SCOPE' => 'strict'` to `config.php`. It is read with a default, so `config.example.php` does not need to change.
+
+### Migration 002 (`migrations/002_insights.sql`)
+
+This migration is forward-only and idempotent. Every column and index is added only if it is missing, and the backfill only fills NULLs. It runs on MySQL 5.7 / 8 and MariaDB 10.3+ and needs no `DELIMITER` or stored procedures.
+
+- **New columns on `leads`:** `first_contacted_at`, `booked_at`, `status_changed_at` (DATETIME), `lost_reason` (VARCHAR 60), `est_value_paise` (INT UNSIGNED), `device` (`mobile` / `desktop` / `tablet`).
+- **New indexes:** `(created_at, status)`, `(assigned_to, status, created_at)`, `(status, follow_up_at)`, `(utm_source, utm_medium, created_at)`, `(city, created_at)`, `(first_contacted_at)`.
+- **New table:** `schema_migrations` (records `002_insights`).
+- **Backfill:** `device` from the stored user agent; `est_value_paise` from cart prices or the ₹ in the package label; status timestamps from the existing `lead_notes` history ("Status: New → …"), falling back to `updated_at` for leads that moved before any history existed.
+- **From now on:** every status change sets `status_changed_at`; the first move out of New sets `first_contacted_at` (a move straight to Junk is triage and does not count); Booked sets `booked_at`. Each change also writes a `lead_notes` row, with the lost reason if one was given. New submissions store `device` and `est_value_paise`.
+- `schema.sql` already contains all of this for fresh installs, so a new database now has **6** tables (`schema_migrations` is the sixth; section 4 (d) still says 5).
+
+**Apply it on Hostinger (phpMyAdmin):**
+
+1. hPanel → web. → Databases → phpMyAdmin → select the leads database (`u<ID>_leads`, **not** WordPress) → **Export** → Quick → SQL → keep the file as a backup.
+2. **Import** → choose `migrations/002_insights.sql` → Go. It should finish without errors in a second or two.
+3. Check it: **SQL** tab → `SELECT * FROM schema_migrations;` should return `002_insights`, and `SHOW COLUMNS FROM leads LIKE '%_at';` should list `first_contacted_at`, `booked_at`, `status_changed_at`.
+4. Running it a second time is harmless.
+
+With SSH, `php bin/migrate.php` does the same (`--status` lists applied and pending migrations). The new columns are additive, so the current (v1) code keeps working against a migrated database. That is why the migration goes first.
+
+### Demo data (local only)
+
+```bash
+BIOCITY_DEMO_PASSWORD='choose-a-local-password' php bin/seed-demo.php --i-know-this-is-local   # ~600 fake leads over 120 days + 3 demo staff
+php bin/seed-demo.php --i-know-this-is-local --purge                                          # removes exactly the demo rows and demo users
+```
+
+Options: `--count=600`, `--days=120`, `--seed=N` (repeatable data). The demo data has Indian names, fake `90000xxxxx` phones, `@example.test` emails, NCR / UP / Punjab / Haryana / Rajasthan cities, real package names and prices from `assets/data/catalog.json`, all six forms, a Google / Meta / Instagram / organic / direct / WhatsApp mix, realistic hour and weekday patterns, statuses with timestamps, notes, lost reasons and follow-ups (some overdue). The demo staff users are `demo_anita`, `demo_rohit` and `demo_simran`.
+
+Seeding refuses to run unless all of these are true:
+
+- the flag is passed;
+- `DB_DSN` is MySQL on `127.0.0.1` or `localhost`;
+- `BASE_URL` is `127.0.0.1` or `localhost`;
+- `COOKIE_SECURE` is off;
+- the config does not look like a hosting database (`biocityhealthcare` or a `u123_` database name).
+
+Hostinger's MySQL host is also `localhost`, so the other checks matter. Seeded leads are marked `consent_version = 'seed-demo'`, which is what `--purge` deletes. Re-seeding purges first. **Never upload `bin/seed-demo.php` to the server.**
+
+### Deploy checklist for Dashboard v2
+
+Do the steps in this order. The new `Leads.php` writes the new columns when a lead is submitted, so uploading code before the migration would break the public form.
+
+- [ ] **1. Back up** the database (phpMyAdmin → Export) and download the current `leads-api/src/` and `public_html/web/admin/` as a zip (File Manager → Compress).
+- [ ] **2. Migrate:** import `migrations/002_insights.sql` (steps above) and check `schema_migrations`.
+- [ ] **3. Upload private files** to `…/domains/biocityhealthcare.com/leads-api/`:
+  - `src/Leads.php`, `src/View.php` (changed)
+  - `src/Insights.php`, `src/Charts.php` (new)
+  - optional: `schema.sql`, `migrations/002_insights.sql`, `bin/migrate.php`
+  - **not** `bin/seed-demo.php`
+- [ ] **4. Upload public files** to `public_html/web/admin/`:
+  - `overview.php`, `pipeline.php`, `followups.php`, `team.php` (new)
+  - `index.php`, `lead.php`, `action.php`, `export.php`, `stats.php`, `login.php`, `_init.php`, `.htaccess` (changed; `.htaccess` now opens `overview.php` for `/admin/`)
+  - `assets/admin.css`, `assets/admin.js` (changed)
+  - `assets/biocity-logo.svg`, `assets/favicon.png` (new)
+  - Nothing outside `admin/` changes. `public/lead.php`, `Mailer.php`, `Notifier.php` and `Config.php` are untouched by v2.
+- [ ] **5. Smoke test:**
+  1. Sign in. You should land on the Overview with no PHP errors in `storage/logs/php-error.log`.
+  2. Submit a test lead from the website. It appears in Leads with a "waiting" timer and an estimated value if a package was picked.
+  3. Drag it to Contacted on the Pipeline. Its detail page shows the first-response time and a timeline entry.
+  4. Set and clear a follow-up.
+  5. Export a CSV.
+  6. Sign in as a staff user: Users and Audit return 403.
+  7. Mark the test lead Junk with the reason "Spam / test entry".
+- [ ] **Rollback:** re-upload the zip from step 1. The migrated columns can stay, because v1 ignores them.
+
+**Local test results (2026-12-22):**
+
+- **Functional and security:** 68 curl checks passed. They cover CSRF, foreign `Origin` and GET-to-POST rejection, role gates, strict scope, bulk and JSON actions, open-redirect guard, CSV formula injection, hostile query parameters and output escaping.
+- **Browser:** headless Chrome checks of drag-and-drop (including the lost-reason dialog and cancel), the fallback menu, bulk bar, keyboard shortcuts, theme, tooltips and phone filter folding. No console errors and no horizontal overflow at 390 px or 1440 px.
+- **Speed:** the Overview renders in 12–22 ms on about 600 leads and 48–79 ms on 6,000 (PHP built-in server, MariaDB 13).

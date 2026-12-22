@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS leads (
   city               VARCHAR(80)  NULL,
   package            VARCHAR(255) NULL,
   cart_json          TEXT         NULL,
+  est_value_paise    INT UNSIGNED NULL,
   message            TEXT         NULL,
   consent_contact    TINYINT(1)   NOT NULL DEFAULT 0,
   consent_marketing  TINYINT(1)   NOT NULL DEFAULT 0,
@@ -49,9 +50,14 @@ CREATE TABLE IF NOT EXISTS leads (
   referrer           VARCHAR(500) NULL,
   ip_hash            CHAR(64)     CHARACTER SET ascii NULL,
   user_agent         VARCHAR(255) NULL,
+  device             VARCHAR(10)  NULL,
   status             ENUM('New','Contacted','Booked','Not reachable','Junk') NOT NULL DEFAULT 'New',
   assigned_to        INT UNSIGNED NULL,
   follow_up_at       DATETIME     NULL,
+  first_contacted_at DATETIME     NULL,
+  booked_at          DATETIME     NULL,
+  status_changed_at  DATETIME     NULL,
+  lost_reason        VARCHAR(60)  NULL,
   notes              TEXT         NULL,
   submit_count       INT UNSIGNED NOT NULL DEFAULT 1,
   notify_status      VARCHAR(120) NULL,
@@ -65,6 +71,12 @@ CREATE TABLE IF NOT EXISTS leads (
   KEY idx_leads_dupe (source_form, phone, created_at),
   KEY idx_leads_follow (follow_up_at),
   KEY idx_leads_assigned (assigned_to),
+  KEY idx_leads_created_status (created_at, status),
+  KEY idx_leads_assigned_status (assigned_to, status, created_at),
+  KEY idx_leads_status_follow (status, follow_up_at),
+  KEY idx_leads_utm (utm_source, utm_medium, created_at),
+  KEY idx_leads_city (city, created_at),
+  KEY idx_leads_first_contact (first_contacted_at),
   CONSTRAINT fk_leads_assigned FOREIGN KEY (assigned_to) REFERENCES admin_users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -103,3 +115,11 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   PRIMARY KEY (rl_key),
   KEY idx_rl_reset (reset_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Fresh installs already include every migration in migrations/; record them so bin/migrate.php skips them.
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version     VARCHAR(60) NOT NULL,
+  applied_at  DATETIME    NOT NULL,
+  PRIMARY KEY (version)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT IGNORE INTO schema_migrations (version, applied_at) VALUES ('002_insights', NOW());

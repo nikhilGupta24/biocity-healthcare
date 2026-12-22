@@ -13,7 +13,7 @@ if (!Auth::ipAllowed()) {
     View::error(403, 'Not available from this network.');
 }
 $next = preg_replace('#^/?(?:[^?]*/)?admin/#', '', (string) ($_GET['next'] ?? $_POST['next'] ?? '')) ?? '';
-$next = back_url($next, 'index.php');
+$next = back_url($next, 'overview.php');
 if (Auth::current()) {
     Http::redirect(back_url($next));
 }
@@ -48,7 +48,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 View::head('Sign in');
 ?>
 <div class="card auth">
-  <div class="auth-brand"><span class="logo" aria-hidden="true">B</span><div><b>Biocity Leads</b><small>Staff dashboard</small></div></div>
+  <div class="auth-brand"><span class="brand-chip brand-chip-lg"><img src="assets/biocity-logo.svg" alt="Biocity Healthcare" width="132" height="55"></span><div><b>Leads</b><small>Staff dashboard</small></div></div>
   <?php View::flash(); ?>
   <?php if ($error): ?><div class="flash flash-err" role="alert"><?= View::h($error) ?></div><?php endif; ?>
   <?php if ($step === 'totp'): ?>

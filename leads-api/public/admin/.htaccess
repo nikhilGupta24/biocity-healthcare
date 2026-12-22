@@ -1,4 +1,6 @@
 # Admin dashboard: never cached, strict CSP (all scripts/styles are local files)
+DirectoryIndex overview.php index.php
+
 <IfModule mod_headers.c>
   Header always set Cache-Control "no-store, no-cache, must-revalidate, private"
   Header always set Pragma "no-cache"

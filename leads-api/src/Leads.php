@@ -15,6 +15,28 @@ final class Leads
         'newsletter_blog' => 'Newsletter (blog)',
     ];
     public const STATUSES = ['New', 'Contacted', 'Booked', 'Not reachable', 'Junk'];
+    public const OPEN = ['New', 'Contacted', 'Not reachable'];
+    public const LOST_REASONS = [
+        'No answer after 3 attempts', 'Wrong number', 'Not interested', 'Price too high', 'Chose another lab',
+        'Already tested', 'Outside service area', 'Duplicate enquiry', 'Spam / test entry', 'Other',
+    ];
+    public const CHANNELS = [
+        'paid_search' => 'Paid search', 'paid_social' => 'Paid social', 'social' => 'Social (organic)', 'whatsapp' => 'WhatsApp',
+        'email' => 'Email', 'organic' => 'Organic search', 'campaign' => 'Other campaigns', 'referral' => 'Referral', 'direct' => 'Direct',
+    ];
+    public const VIEWS = [
+        'mine' => 'My open leads', 'new_unassigned' => 'New & unassigned', 'overdue' => 'Overdue follow-ups',
+        'booked_week' => 'Booked this week', 'junk' => 'Junk',
+    ];
+    public const RANGES = ['today' => 'Today', '7d' => '7 days', '30d' => '30 days', '90d' => '90 days', 'all' => 'All time'];
+    private const SORTS = [
+        'created' => 'l.created_at', 'name' => 'l.name', 'status' => "FIELD(l.status, 'New', 'Contacted', 'Not reachable', 'Booked', 'Junk')",
+        'follow' => 'l.follow_up_at', 'value' => 'l.est_value_paise', 'city' => 'l.city', 'assigned' => 'u.display_name',
+    ];
+    /** SLA clock: an uncontacted lead only "waits" during these IST hours. */
+    public const SLA_START_HOUR = 6;
+    public const SLA_END_HOUR = 22;
+    public const SLA_MINUTES = 30;
     private const CONTACT_FORMS = ['booking', 'cart', 'callback', 'contact'];
     private const NAMED_FORMS = ['booking', 'cart', 'contact'];
     private const UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
@@ -116,6 +138,9 @@ final class Leads
                         $upd['consent_version'] = $row['consent_version'];
                     }
                 }
+                if (isset($upd['cart_json']) || isset($upd['package'])) {
+                    $upd['est_value_paise'] = self::estimateValue($upd['cart_json'] ?? $prev['cart_json'], $upd['package'] ?? $prev['package']);
+                }
                 Db::update('leads', $upd, 'id = ?', [$prev['id']]);
                 self::addNote((int) $prev['id'], null, 'system', 'Submitted again' . ($row['page_url'] ? ' from ' . $row['page_url'] : '') . ' — merged (duplicate within ' . Config::int('DEDUPE_MINUTES', 10) . ' min).');
                 return ['id' => (int) $prev['id'], 'duplicate' => true];
@@ -126,10 +151,139 @@ final class Leads
             'updated_at' => $now,
             'ip_hash' => $ipHash,
             'user_agent' => $ua !== '' ? mb_substr($ua, 0, 255) : null,
+            'device' => self::device($ua),
+            'est_value_paise' => self::estimateValue($row['cart_json'], $row['package']),
             'status' => 'New',
             'submit_count' => 1,
         ]);
         return ['id' => $id, 'duplicate' => false];
+    }
+
+    /** mobile / tablet / desktop from a user agent (same rules as the 002 backfill). */
+    public static function device(?string $ua): ?string
+    {
+        if ($ua === null || $ua === '') {
+            return null;
+        }
+        if (preg_match('/iPad|Tablet/i', $ua) || (stripos($ua, 'Android') !== false && stripos($ua, 'Mobile') === false)) {
+            return 'tablet';
+        }
+        return preg_match('/Mobi|iPhone|Android/i', $ua) ? 'mobile' : 'desktop';
+    }
+
+    /** Estimated value in paise from prices the visitor saw: cart item prices, else "Package — ₹1,459". */
+    public static function estimateValue(?string $cartJson, ?string $package): ?int
+    {
+        $sum = 0;
+        foreach (($cartJson ? json_decode($cartJson, true) : null) ?: [] as $it) {
+            if (is_array($it) && is_int($it['price'] ?? null)) {
+                $sum += max(0, $it['price']);
+            }
+        }
+        if ($sum === 0 && $package !== null && preg_match('/₹\s*([\d,]{1,9})\s*$/u', $package, $m)) {
+            $sum = (int) str_replace(',', '', $m[1]);
+        }
+        return $sum > 0 ? min($sum * 100, 4000000000) : null;
+    }
+
+    /** Minutes between two timestamps that fall inside the daily SLA window (06:00–22:00 IST). */
+    public static function businessMinutes(string $from, ?string $to = null): int
+    {
+        $a = strtotime($from);
+        $b = $to !== null ? strtotime($to) : time();
+        if ($a === false || $b === false || $b <= $a) {
+            return 0;
+        }
+        $a = max($a, $b - 86400 * 120);
+        $total = 0;
+        for ($day = strtotime(date('Y-m-d', $a)); $day <= $b; $day = strtotime('+1 day', $day)) {
+            $open = $day + 3600 * self::SLA_START_HOUR;
+            $close = $day + 3600 * self::SLA_END_HOUR;
+            $s = max($a, $open);
+            $e = min($b, $close);
+            if ($e > $s) {
+                $total += $e - $s;
+            }
+        }
+        return intdiv($total, 60);
+    }
+
+    /** @param list<int|float> $xs */
+    public static function median(array $xs): ?float
+    {
+        if (!$xs) {
+            return null;
+        }
+        sort($xs);
+        $n = count($xs);
+        return $n % 2 ? (float) $xs[intdiv($n, 2)] : ($xs[$n / 2 - 1] + $xs[$n / 2]) / 2;
+    }
+
+    public static function duration(?float $minutes): string
+    {
+        if ($minutes === null) {
+            return '—';
+        }
+        $m = (int) round($minutes);
+        if ($m < 60) {
+            return $m . ' min';
+        }
+        if ($m < 60 * 24) {
+            return intdiv($m, 60) . ' h' . ($m % 60 ? ' ' . ($m % 60) . ' m' : '');
+        }
+        return round($m / 1440, 1) . ' d';
+    }
+
+    public static function rupees(?int $paise, bool $compact = false): string
+    {
+        $r = (int) round(($paise ?? 0) / 100);
+        if ($compact && $r >= 100000) {
+            return '₹' . rtrim(rtrim(number_format($r / 100000, 2), '0'), '.') . ' L';
+        }
+        if ($compact && $r >= 1000) {
+            return '₹' . rtrim(rtrim(number_format($r / 1000, 1), '0'), '.') . 'k';
+        }
+        return '₹' . self::inr($r);
+    }
+
+    /** Indian digit grouping: 12,34,567 */
+    public static function inr(int $n): string
+    {
+        $s = (string) abs($n);
+        if (strlen($s) > 3) {
+            $s = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', substr($s, 0, -3)) . ',' . substr($s, -3);
+        }
+        return ($n < 0 ? '-' : '') . $s;
+    }
+
+    /** SQL expression that buckets a lead into a marketing channel (keys of CHANNELS). */
+    public static function channelSql(string $a = 'l'): string
+    {
+        $src = "LOWER(COALESCE($a.utm_source, ''))";
+        $med = "LOWER(COALESCE($a.utm_medium, ''))";
+        $social = "('facebook', 'fb', 'instagram', 'ig', 'meta', 'linkedin', 'youtube', 'twitter', 'x')";
+        return "(CASE
+            WHEN $src LIKE 'whatsapp%' OR $med = 'whatsapp' THEN 'whatsapp'
+            WHEN $src IN $social AND $med IN ('paid', 'cpc', 'ppc', 'cpm', 'paid_social', 'paidsocial', 'ads') THEN 'paid_social'
+            WHEN $a.gclid IS NOT NULL OR $med IN ('cpc', 'ppc', 'paid_search', 'paidsearch', 'sem') THEN 'paid_search'
+            WHEN $src IN $social OR $med = 'social' OR $a.fbclid IS NOT NULL OR $a.referrer LIKE '%facebook.%' OR $a.referrer LIKE '%instagram.%' THEN 'social'
+            WHEN $med IN ('email', 'newsletter') THEN 'email'
+            WHEN $med = 'organic' OR ($src = '' AND ($a.referrer LIKE '%google.%' OR $a.referrer LIKE '%bing.%' OR $a.referrer LIKE '%duckduckgo.%' OR $a.referrer LIKE '%yahoo.%')) THEN 'organic'
+            WHEN $src <> '' THEN 'campaign'
+            WHEN $a.referrer IS NOT NULL AND $a.referrer NOT LIKE '%biocityhealthcare%' THEN 'referral'
+            ELSE 'direct' END)";
+    }
+
+    /** Staff scope: STAFF_SCOPE='strict' hides other staff members' leads entirely (list, detail and actions). */
+    public static function strictScope(): bool
+    {
+        return Config::str('STAFF_SCOPE', 'default') === 'strict';
+    }
+
+    public static function canAccess(array $lead, array $user): bool
+    {
+        return $user['role'] === 'admin' || !self::strictScope()
+            || $lead['assigned_to'] === null || (int) $lead['assigned_to'] === (int) $user['id'];
     }
 
     public static function find(int $id): ?array
@@ -154,15 +308,40 @@ final class Leads
         return Db::all('SELECT n.*, u.display_name, u.username FROM lead_notes n LEFT JOIN admin_users u ON u.id = n.user_id WHERE n.lead_id = ? ORDER BY n.created_at DESC, n.id DESC', [$leadId]);
     }
 
-    public static function setStatus(int $id, string $status, array $by): bool
+    /**
+     * Changes status and stamps the insight timestamps: status_changed_at always, first_contacted_at on the first
+     * move out of New (except straight to Junk, which is triage rather than contact), booked_at on Booked.
+     * lost_reason is kept only for Not reachable / Junk.
+     */
+    public static function setStatus(int $id, string $status, array $by, ?string $lostReason = null): bool
     {
         $lead = self::find($id);
-        if (!$lead || !in_array($status, self::STATUSES, true) || $lead['status'] === $status) {
+        if (!$lead || !in_array($status, self::STATUSES, true)) {
             return false;
         }
-        Db::update('leads', ['status' => $status, 'updated_at' => Db::now()], 'id = ?', [$id]);
-        self::addNote($id, (int) $by['id'], 'status', 'Status: ' . $lead['status'] . ' → ' . $status);
-        Audit::log('lead_status', $id, $lead['status'] . ' → ' . $status);
+        $lost = in_array($status, ['Not reachable', 'Junk'], true) && in_array($lostReason, self::LOST_REASONS, true) ? $lostReason : null;
+        if ($lead['status'] === $status && ($lost === null || $lost === $lead['lost_reason'])) {
+            return false;
+        }
+        $now = Db::now();
+        $upd = ['updated_at' => $now];
+        if ($lead['status'] !== $status) {
+            $upd += ['status' => $status, 'status_changed_at' => $now];
+            if ($lead['first_contacted_at'] === null && $status !== 'Junk' && $status !== 'New') {
+                $upd['first_contacted_at'] = $now;
+            }
+            if ($status === 'Booked') {
+                $upd['booked_at'] = $now;
+            }
+        }
+        $upd['lost_reason'] = $lost ?? (in_array($status, ['Not reachable', 'Junk'], true) ? $lead['lost_reason'] : null);
+        Db::update('leads', $upd, 'id = ?', [$id]);
+        $body = $lead['status'] !== $status ? 'Status: ' . $lead['status'] . ' → ' . $status : 'Status: ' . $status;
+        if ($lost !== null) {
+            $body .= ' (reason: ' . $lost . ')';
+        }
+        self::addNote($id, (int) $by['id'], 'status', $body);
+        Audit::log('lead_status', $id, ($lead['status'] !== $status ? $lead['status'] . ' → ' . $status : $status) . ($lost ? ' · ' . $lost : ''));
         return true;
     }
 
@@ -213,39 +392,133 @@ final class Leads
     /** Normalised filters from a query string. */
     public static function filters(array $q): array
     {
+        $str = static fn (string $k, int $max = 150): string => Validate::text(is_string($q[$k] ?? null) ? $q[$k] : '', $max) ?? '';
         $f = [
-            'status' => in_array($q['status'] ?? '', self::STATUSES, true) ? $q['status'] : '',
-            'form' => isset(self::FORMS[$q['form'] ?? '']) ? $q['form'] : '',
+            'view' => isset(self::VIEWS[$q['view'] ?? '']) ? $q['view'] : '',
+            'range' => isset(self::RANGES[$q['range'] ?? '']) ? $q['range'] : '',
             'from' => Validate::date($q['from'] ?? '') ?? '',
             'to' => Validate::date($q['to'] ?? '') ?? '',
-            'utm' => Validate::text($q['utm'] ?? '', 150) ?? '',
-            'q' => Validate::text($q['q'] ?? '', 100) ?? '',
+            'status' => in_array($q['status'] ?? '', self::STATUSES, true) || ($q['status'] ?? '') === 'open' ? $q['status'] : '',
+            'form' => isset(self::FORMS[$q['form'] ?? '']) ? $q['form'] : '',
+            'channel' => isset(self::CHANNELS[$q['channel'] ?? '']) ? $q['channel'] : '',
+            'utm' => $str('utm'),
+            'medium' => $str('medium'),
+            'campaign' => $str('campaign'),
+            'city' => $str('city', 80),
+            'device' => in_array($q['device'] ?? '', ['mobile', 'desktop', 'tablet', 'unknown'], true) ? $q['device'] : '',
             'assigned' => preg_match('/^(me|none|\d+)$/', (string) ($q['assigned'] ?? '')) ? (string) $q['assigned'] : '',
+            'q' => $str('q', 100),
             'due' => !empty($q['due']) ? '1' : '',
+            'scope' => ($q['scope'] ?? '') === 'all' ? 'all' : '',
+            'sort' => isset(self::SORTS[$q['sort'] ?? '']) ? $q['sort'] : '',
+            'dir' => ($q['dir'] ?? '') === 'asc' ? 'asc' : '',
         ];
+        if ($f['from'] !== '' && $f['to'] !== '' && $f['from'] > $f['to']) {
+            [$f['from'], $f['to']] = [$f['to'], $f['from']];
+        }
         return $f;
     }
 
-    /** @return array{0:string,1:list<mixed>} */
-    private static function where(array $f, int $uid): array
+    /**
+     * Date window for a filter set: explicit from/to win, else the range preset, else $default.
+     * @return array{0:?string,1:?string} inclusive Y-m-d dates (null = open-ended)
+     */
+    public static function window(array $f, string $default = 'all'): array
+    {
+        if ($f['from'] !== '' || $f['to'] !== '') {
+            return [$f['from'] ?: null, $f['to'] ?: null];
+        }
+        $today = date('Y-m-d');
+        return match ($f['range'] ?: $default) {
+            'today' => [$today, $today],
+            '7d' => [date('Y-m-d', strtotime('-6 days')), $today],
+            '30d' => [date('Y-m-d', strtotime('-29 days')), $today],
+            '90d' => [date('Y-m-d', strtotime('-89 days')), $today],
+            default => [null, null],
+        };
+    }
+
+    /** Role scope clause: staff see their own + unassigned leads unless they switch to the team view (not in strict mode). */
+    public static function scopeSql(array $f, array $me, array &$p): ?string
+    {
+        if ($me['role'] === 'admin' || ($f['scope'] === 'all' && !self::strictScope())) {
+            return null;
+        }
+        $p[] = (int) $me['id'];
+        return '(l.assigned_to = ? OR l.assigned_to IS NULL)';
+    }
+
+    /**
+     * WHERE clause for a filter set. $skip drops individual dimensions (used by the overview
+     * so e.g. the trend can ignore the status filter it is stacked by).
+     * @return array{0:string,1:list<mixed>}
+     */
+    public static function where(array $f, array $me, string $defaultRange = 'all', array $skip = []): array
     {
         $w = [];
         $p = [];
-        if ($f['status'] !== '') {
+        $uid = (int) $me['id'];
+        if (($s = self::scopeSql($f, $me, $p)) !== null) {
+            $w[] = $s;
+        }
+        if (!in_array('date', $skip, true)) {
+            [$from, $to] = self::window($f, $defaultRange);
+            if ($from !== null) {
+                $w[] = 'l.created_at >= ?';
+                $p[] = $from . ' 00:00:00';
+            }
+            if ($to !== null) {
+                $w[] = 'l.created_at < ?';
+                $p[] = date('Y-m-d', strtotime($to . ' +1 day')) . ' 00:00:00';
+            }
+        }
+        switch ($f['view']) {
+            case 'mine':
+                $w[] = "l.assigned_to = ? AND l.status IN ('New', 'Contacted', 'Not reachable')";
+                $p[] = $uid;
+                break;
+            case 'new_unassigned':
+                $w[] = "l.status = 'New' AND l.assigned_to IS NULL";
+                break;
+            case 'overdue':
+                $w[] = "l.follow_up_at IS NOT NULL AND l.follow_up_at <= ? AND l.status NOT IN ('Booked', 'Junk')";
+                $p[] = Db::now();
+                break;
+            case 'booked_week':
+                $w[] = "l.status = 'Booked' AND l.booked_at >= ?";
+                $p[] = date('Y-m-d', strtotime('monday this week')) . ' 00:00:00';
+                break;
+            case 'junk':
+                $w[] = "l.status = 'Junk'";
+                break;
+        }
+        if ($f['status'] === 'open' && !in_array('status', $skip, true)) {
+            $w[] = "l.status IN ('New', 'Contacted', 'Not reachable')";
+        } elseif ($f['status'] !== '' && !in_array('status', $skip, true)) {
             $w[] = 'l.status = ?';
             $p[] = $f['status'];
+        }
+        if ($f['channel'] !== '') {
+            $w[] = self::channelSql() . ' = ?';
+            $p[] = $f['channel'];
+        }
+        foreach (['medium' => 'l.utm_medium', 'campaign' => 'l.utm_campaign', 'city' => 'l.city'] as $k => $col) {
+            if ($f[$k] === '(none)') {
+                $w[] = "$col IS NULL";
+            } elseif ($f[$k] !== '') {
+                $w[] = "$col = ?";
+                $p[] = $f[$k];
+            }
+        }
+        if ($f['device'] === 'unknown') {
+            $w[] = 'l.device IS NULL';
+        } elseif ($f['device'] !== '') {
+            $w[] = 'l.device = ?';
+            $p[] = $f['device'];
         }
         if ($f['form'] !== '') {
             $w[] = 'l.source_form = ?';
             $p[] = $f['form'];
-        }
-        if ($f['from'] !== '') {
-            $w[] = 'l.created_at >= ?';
-            $p[] = $f['from'] . ' 00:00:00';
-        }
-        if ($f['to'] !== '') {
-            $w[] = 'l.created_at < ?';
-            $p[] = date('Y-m-d', strtotime($f['to'] . ' +1 day')) . ' 00:00:00';
         }
         if ($f['utm'] === '(none)') {
             $w[] = 'l.utm_source IS NULL';
@@ -255,8 +528,8 @@ final class Leads
         }
         if ($f['q'] !== '') {
             $like = '%' . strtr($f['q'], ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-            $or = ["l.name LIKE ? ESCAPE '!'", "l.email LIKE ? ESCAPE '!'", "l.phone LIKE ? ESCAPE '!'"];
-            array_push($p, $like, $like, $like);
+            $or = ["l.name LIKE ? ESCAPE '!'", "l.email LIKE ? ESCAPE '!'", "l.phone LIKE ? ESCAPE '!'", "l.city LIKE ? ESCAPE '!'", "l.package LIKE ? ESCAPE '!'"];
+            array_push($p, $like, $like, $like, $like, $like);
             $digits = preg_replace('/\D/', '', $f['q']) ?? '';
             if (strlen($digits) >= 4) {
                 $or[] = 'l.phone LIKE ?';
@@ -268,14 +541,16 @@ final class Leads
             }
             $w[] = '(' . implode(' OR ', $or) . ')';
         }
-        if ($f['assigned'] === 'me') {
-            $w[] = 'l.assigned_to = ?';
-            $p[] = $uid;
-        } elseif ($f['assigned'] === 'none') {
-            $w[] = 'l.assigned_to IS NULL';
-        } elseif ($f['assigned'] !== '') {
-            $w[] = 'l.assigned_to = ?';
-            $p[] = (int) $f['assigned'];
+        if (!in_array('assigned', $skip, true)) {
+            if ($f['assigned'] === 'me') {
+                $w[] = 'l.assigned_to = ?';
+                $p[] = $uid;
+            } elseif ($f['assigned'] === 'none') {
+                $w[] = 'l.assigned_to IS NULL';
+            } elseif ($f['assigned'] !== '') {
+                $w[] = 'l.assigned_to = ?';
+                $p[] = (int) $f['assigned'];
+            }
         }
         if ($f['due'] !== '') {
             $w[] = "l.follow_up_at IS NOT NULL AND l.follow_up_at <= ? AND l.status NOT IN ('Booked', 'Junk')";
@@ -284,24 +559,37 @@ final class Leads
         return [$w ? 'WHERE ' . implode(' AND ', $w) : '', $p];
     }
 
-    /** @return array{0:list<array<string,mixed>>,1:int} */
-    public static function search(array $f, int $uid, int $page = 1, int $per = 50): array
+    public static function orderSql(array $f): string
     {
-        [$where, $p] = self::where($f, $uid);
+        $col = self::SORTS[$f['sort'] ?: 'created'];
+        $dir = $f['dir'] === 'asc' ? 'ASC' : 'DESC';
+        $nulls = in_array($f['sort'], ['follow', 'value', 'name', 'city', 'assigned'], true) ? "$col IS NULL, " : '';
+        return "ORDER BY $nulls$col $dir, l.id $dir";
+    }
+
+    /** @return array{0:list<array<string,mixed>>,1:int} */
+    public static function search(array $f, array $me, int $page = 1, int $per = 50): array
+    {
+        [$where, $p] = self::where($f, $me);
         $total = (int) Db::val("SELECT COUNT(*) FROM leads l $where", $p);
         $offset = max(0, ($page - 1) * $per);
         $rows = Db::all(
-            "SELECT l.*, u.display_name AS assignee_name, u.username AS assignee_username FROM leads l LEFT JOIN admin_users u ON u.id = l.assigned_to $where ORDER BY l.created_at DESC, l.id DESC LIMIT " . (int) $per . ' OFFSET ' . (int) $offset,
+            "SELECT l.*, u.display_name AS assignee_name, u.username AS assignee_username FROM leads l LEFT JOIN admin_users u ON u.id = l.assigned_to $where " . self::orderSql($f) . ' LIMIT ' . (int) $per . ' OFFSET ' . (int) $offset,
             $p
         );
         return [$rows, $total];
     }
 
-    /** Rows for CSV export (same filters, no paging, capped). */
-    public static function exportRows(array $f, int $uid, int $cap = 20000): array
+    /** Rows for CSV export (same filters — or explicit ids within the user's scope — no paging, capped). */
+    public static function exportRows(array $f, array $me, array $ids = [], int $cap = 20000): array
     {
-        [$where, $p] = self::where($f, $uid);
-        return Db::all("SELECT l.*, u.username AS assignee_username FROM leads l LEFT JOIN admin_users u ON u.id = l.assigned_to $where ORDER BY l.created_at DESC, l.id DESC LIMIT " . (int) $cap, $p);
+        [$where, $p] = self::where($ids ? self::filters([]) : $f, $me);
+        if ($ids) {
+            $ids = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, 1000);
+            $where .= ($where === '' ? 'WHERE ' : ' AND ') . 'l.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            array_push($p, ...$ids);
+        }
+        return Db::all("SELECT l.*, u.username AS assignee_username FROM leads l LEFT JOIN admin_users u ON u.id = l.assigned_to $where " . self::orderSql($f) . ' LIMIT ' . (int) $cap, $p);
     }
 
     /** @return list<string> */
@@ -312,7 +600,8 @@ final class Leads
 
     public const CSV_COLUMNS = ['id', 'created_at', 'source_form', 'status', 'name', 'phone', 'email', 'city', 'package', 'cart_json', 'message',
         'consent_contact', 'consent_marketing', 'consent_version', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
-        'gclid', 'fbclid', 'referrer', 'page_url', 'assignee_username', 'follow_up_at', 'notes', 'submit_count', 'notify_status', 'updated_at'];
+        'gclid', 'fbclid', 'referrer', 'page_url', 'device', 'est_value_paise', 'assignee_username', 'follow_up_at', 'first_contacted_at', 'booked_at',
+        'status_changed_at', 'lost_reason', 'notes', 'submit_count', 'notify_status', 'updated_at'];
 
     /** CSV with formula-injection protection (cells starting with = + - @ tab CR are prefixed with '). */
     public static function csv(array $rows, array $columns = self::CSV_COLUMNS): string
@@ -335,32 +624,6 @@ final class Leads
         $out = (string) stream_get_contents($fh);
         fclose($fh);
         return $out;
-    }
-
-    public static function stats(int $days = 30): array
-    {
-        $since = date('Y-m-d', strtotime('-' . ($days - 1) . ' days')) . ' 00:00:00';
-        $d = Db::dateExpr('created_at');
-        $perDay = [];
-        for ($i = $days - 1; $i >= 0; $i--) {
-            $perDay[date('Y-m-d', strtotime("-$i days"))] = 0;
-        }
-        foreach (Db::all("SELECT $d AS day, COUNT(*) AS n FROM leads WHERE created_at >= ? GROUP BY $d", [$since]) as $r) {
-            $perDay[(string) $r['day']] = (int) $r['n'];
-        }
-        $byForm = Db::all("SELECT source_form AS k, COUNT(*) AS n, SUM(CASE WHEN status = 'Booked' THEN 1 ELSE 0 END) AS booked FROM leads WHERE created_at >= ? GROUP BY source_form ORDER BY n DESC", [$since]);
-        $bySource = Db::all("SELECT COALESCE(utm_source, '(direct / none)') AS k, COUNT(*) AS n, SUM(CASE WHEN status = 'Booked' THEN 1 ELSE 0 END) AS booked FROM leads WHERE created_at >= ? GROUP BY COALESCE(utm_source, '(direct / none)') ORDER BY n DESC LIMIT 12", [$since]);
-        $byStatus = Db::all('SELECT status AS k, COUNT(*) AS n FROM leads WHERE created_at >= ? GROUP BY status', [$since]);
-        $total = array_sum($perDay);
-        $booked = (int) Db::val("SELECT COUNT(*) FROM leads WHERE created_at >= ? AND status = 'Booked'", [$since]);
-        $junk = (int) Db::val("SELECT COUNT(*) FROM leads WHERE created_at >= ? AND status = 'Junk'", [$since]);
-        return [
-            'days' => $days, 'perDay' => $perDay, 'byForm' => $byForm, 'bySource' => $bySource, 'byStatus' => $byStatus,
-            'total' => $total, 'booked' => $booked, 'junk' => $junk,
-            'conversion' => $total - $junk > 0 ? round(100 * $booked / ($total - $junk), 1) : 0.0,
-            'overdue' => (int) Db::val("SELECT COUNT(*) FROM leads WHERE follow_up_at IS NOT NULL AND follow_up_at <= ? AND status NOT IN ('Booked', 'Junk')", [Db::now()]),
-            'new' => (int) Db::val("SELECT COUNT(*) FROM leads WHERE status = 'New'"),
-        ];
     }
 
     public static function maskPhone(?string $p): string
