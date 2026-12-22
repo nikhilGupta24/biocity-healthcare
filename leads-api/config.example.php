@@ -43,6 +43,7 @@ return [
 
     /* ---------- Notifications: email ----------
      * NOTIFY_TO: comma-separated recipients of every new lead.
+     * NOTIFY_BCC: comma-separated hidden copies of new-lead alerts only (not the digest or backups).
      * MAIL_TRANSPORT: 'smtp' (default; log in to a real mailbox, best deliverability) or
      *   'phpmail' (the host's PHP mail(); no mailbox needed, SMTP_* ignored. MAIL_FROM must still be a
      *   valid address, e.g. no-reply@biocityhealthcare.com. May land in spam if SPF doesn't cover the host).
@@ -50,6 +51,7 @@ return [
      * SMTP_USER/SMTP_PASS: the leads@ mailbox (to be created by the agency). With 'smtp', leave SMTP_HOST empty to disable email.
      */
     'NOTIFY_TO'    => 'care@biocityhealthcare.com',
+    'NOTIFY_BCC'   => '',                 // new-lead alerts only; recipients hidden from each other
     'DIGEST_TO'    => '',                 // daily digest recipients; empty = NOTIFY_TO
     'MAIL_TRANSPORT' => 'smtp',           // 'smtp' | 'phpmail'
     'SMTP_HOST'    => 'mail.biocityhealthcare.com',

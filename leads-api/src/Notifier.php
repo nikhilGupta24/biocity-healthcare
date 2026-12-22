@@ -120,7 +120,7 @@ final class Notifier
             . '</table><div style="font-size:11px;color:#6b8478;margin-top:12px">Sent automatically by the website lead system. Contains personal data — do not forward outside Biocity.</div>'
             . '</td></tr></table></body></html>';
 
-        $mailer->send($to, $subject, $html, $text, ['reply_to' => $l['email'] ?? null]);
+        $mailer->send($to, $subject, $html, $text, ['reply_to' => $l['email'] ?? null, 'bcc' => Config::list('NOTIFY_BCC')]);
         return true;
     }
 

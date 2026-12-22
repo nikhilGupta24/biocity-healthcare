@@ -52,7 +52,7 @@ final class Mailer
 
     /**
      * @param list<string> $to
-     * @param array{reply_to?:string, attachments?:list<array{0:string,1:string,2:string}>} $opt attachments: [filename, mime, bytes]
+     * @param array{reply_to?:string, bcc?:list<string>, attachments?:list<array{0:string,1:string,2:string}>} $opt attachments: [filename, mime, bytes]
      */
     public function send(array $to, string $subject, string $html, string $text, array $opt = []): void
     {
@@ -61,9 +61,13 @@ final class Mailer
         if (!$to || $from === null) {
             throw new \RuntimeException('Mail: no valid recipient or sender');
         }
+        $bcc = array_values(array_diff(array_unique(array_filter(array_map([self::class, 'cleanAddress'], $opt['bcc'] ?? []))), $to));
         [$headers, $body] = $this->build($from, $html, $text, $opt);
         if ($this->cfg['transport'] === 'phpmail') {
-            $this->log[] = '> mail() to ' . count($to) . ' recipient(s)';
+            if ($bcc) {
+                $headers[] = 'Bcc: ' . implode(', ', $bcc);
+            }
+            $this->log[] = '> mail() to ' . count($to) . ' recipient(s)' . ($bcc ? ' + ' . count($bcc) . ' bcc' : '');
             if (!mail(implode(', ', $to), self::header($subject), $body, implode("\r\n", $headers), '-f' . $from)) {
                 $err = error_get_last();
                 throw new \RuntimeException('mail(): not accepted for delivery' . ($err ? ' (' . $err['message'] . ')' : ''));
@@ -76,7 +80,7 @@ final class Mailer
         try {
             $this->connect();
             $this->cmd('MAIL FROM:<' . $from . '>', [250]);
-            foreach ($to as $rcpt) {
+            foreach (array_merge($to, $bcc) as $rcpt) {
                 $this->cmd('RCPT TO:<' . $rcpt . '>', [250, 251]);
             }
             $this->cmd('DATA', [354]);

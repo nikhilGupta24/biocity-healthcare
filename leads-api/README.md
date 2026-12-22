@@ -105,7 +105,7 @@ Error responses never contain internal details. PHP errors go to `storage/logs/p
 
 ### 1.4 Notifications
 
-- **Email (SMTP)** to `NOTIFY_TO`: subject `New lead #123: Booking — Name · City`; HTML + plain text with form, name, phone (`+91 98765 43210`), email, city, package, cart items with prices, message, consent flags + version, campaign/UTM, referrer, page, time (IST), an **Open in dashboard** button and a **Call now** `tel:` link. `Reply-To` is the visitor's email when given. Built-in SMTP client: implicit TLS (465), STARTTLS (587) or plain (local only), AUTH PLAIN/LOGIN, certificate verification on by default.
+- **Email (SMTP)** to `NOTIFY_TO` (plus hidden copies to `NOTIFY_BCC`, if set): subject `New lead #123: Booking — Name · City`; HTML + plain text with form, name, phone (`+91 98765 43210`), email, city, package, cart items with prices, message, consent flags + version, campaign/UTM, referrer, page, time (IST), an **Open in dashboard** button and a **Call now** `tel:` link. `Reply-To` is the visitor's email when given. Built-in SMTP client: implicit TLS (465), STARTTLS (587) or plain (local only), AUTH PLAIN/LOGIN, certificate verification on by default.
 - **Email without a mailbox (`MAIL_TRANSPORT` `phpmail`):** sends the same messages (HTML + text, attachments for the digest/backup included) through the host's PHP `mail()`, from `MAIL_FROM` (e.g. `no-reply@biocityhealthcare.com`, display name `MAIL_FROM_NAME`), with the visitor as `Reply-To`. `SMTP_*` is ignored. Used until the `leads@` mailbox exists; switch to `smtp` then. "Accepted" only means the host's mail system took the message — check the inbox (and spam), because SPF for `biocityhealthcare.com` may not cover Hostinger's servers.
 - **Telegram (optional):** short message to a group; by default only the first name and a masked phone (`98xxxxxx10`) plus the dashboard link (`TELEGRAM_INCLUDE_PII`).
 - **Google Sheet (optional):** POSTs the lead row to an Apps Script web app (see [section 8](#8-reference-optional-integrations)).
@@ -515,6 +515,7 @@ All keys are read through `Config::get/str/int/list`. Lists accept a PHP array o
 | `AUDIT_RETENTION_DAYS` | `730` | Audit rows older than this are deleted by the cron. |
 | `TIMEZONE` | `Asia/Kolkata` | All timestamps are written by PHP in this zone. |
 | `NOTIFY_TO` | — | Recipients of each new-lead email (comma-separated). Empty = no lead emails. |
+| `NOTIFY_BCC` | `''` | Hidden copies (comma-separated) of each new-lead email only — not the digest or backups. Ignored if `NOTIFY_TO` is empty. |
 | `DIGEST_TO` | `''` | Digest recipients; empty = `NOTIFY_TO`. |
 | `MAIL_TRANSPORT` | `smtp` | `smtp` = log in to `SMTP_HOST`; `phpmail` = the host's PHP `mail()` (no mailbox needed; `SMTP_*` ignored). |
 | `SMTP_HOST` | `''` | With `smtp`: empty disables all email (lead alerts, retries, digest). |
