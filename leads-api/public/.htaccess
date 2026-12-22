@@ -1,0 +1,35 @@
+# Biocity leads-api — web root (Apache / LiteSpeed on Hostinger)
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Force HTTPS (works behind Hostinger's proxy too)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # Block dotfiles (.git, .env, .htaccess …) except ACME challenges for SSL renewal
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  # Internal helper is never served directly
+  RewriteRule ^_boot\.php$ - [F,L]
+</IfModule>
+
+<FilesMatch "(^\.|\.(sql|log|ini|sh|bak|dist|md|lock|sqlite)$|^composer\.(json|lock)$)">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "same-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+</IfModule>
+
+# Uncomment if src/ and config.php live somewhere _boot.php doesn't look:
+# SetEnv LEADS_API_ROOT /home/u000000000/domains/web.biocityhealthcare.com/leads-api
