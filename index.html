@@ -1582,6 +1582,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 </div></div>
 
 <script src="assets/icons/icons.js"></script>
+<script src="assets/leads-config.js"></script>
 <script src="assets/site.js"></script>
 <script>
 let bmiAge='adult';
@@ -1693,8 +1694,6 @@ initDeck(document.getElementById('deck'),document.getElementById('deckDots'),360
     if(!q.value.trim()){const f=items.find(it=>!it.hidden);if(f){items.forEach(x=>setOpen(x,x===f))}}}));
   q.addEventListener('input',apply);
 })();
-/* Newsletter */
-function subscribeNews(e){e.preventDefault();const n=document.getElementById('newsNote');n.textContent='You\u2019re in! Check your inbox to confirm.';n.classList.add('ok');if(window.gtag)gtag('event','newsletter_signup');e.target.reset()}
 /* ── Lab Finder console: tabs + live search + parallax ── */
 (function(){
   const finder=document.getElementById('finder');if(!finder)return;

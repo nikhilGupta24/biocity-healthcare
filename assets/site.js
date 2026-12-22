@@ -502,7 +502,7 @@ const Cart={
   close(){const w=$('cartDw');if(!w||!w.classList.contains('on'))return;w.classList.remove('on');$('cartOv').classList.remove('on');lock('cart',false)},
   total(){return this.items.reduce((a,i)=>a+(+i.price||0),0)},
   saved(){return this.items.reduce((a,i)=>a+((+i.was||+i.price||0)-(+i.price||0)),0)},
-  checkout(){if(!this.items.length)return;this.close();openModal('Cart ('+this.items.length+' item'+(this.items.length>1?'s':'')+' · '+inr(this.total())+')')},
+  checkout(){if(!this.items.length)return;this.close();openModal('Cart ('+this.items.length+' item'+(this.items.length>1?'s':'')+' · '+inr(this.total())+')');modCart=true},
   render(){
     const n=this.items.length,b=$('cartBadge');if(b){b.textContent=n;b.classList.toggle('on',n>0)}
     const box=$('cartItems');if(!box)return;
@@ -523,8 +523,78 @@ const keyP=p=>'p'+p.num,keyT=t=>'t'+(t.code||t.name);
 function addPkg(num){const p=CAT&&CAT.pkg(num);if(!p)return;Cart.add({key:keyP(p),type:'package',name:p.name,sub:testsLabel(p)+' · '+p.section_title,price:p.offer_price,was:priceInfo(p.offer_price,p.num).was})}
 function addTest(code){const t=CAT&&CAT.test(code);if(!t)return;Cart.add({key:keyT(t),type:'test',name:fix(t.name),sub:t.department||'Lab test',price:t.offer_price||0,was:t.mrp||t.offer_price||0})}
 
+/* ═══ LEADS — every form posts through postLead() to leads-api (endpoint set in assets/leads-config.js) ═══ */
+const LEAD_CV='2026-12-v1',LEAD_FT='bio_ft',LEAD_ATTR=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid'];
+(function(){try{
+  if(sessionStorage.getItem(LEAD_FT))return;
+  const q=new URLSearchParams(location.search),o={};
+  LEAD_ATTR.forEach(k=>{const v=q.get(k);if(v)o[k]=v.slice(0,255)});
+  const r=d.referrer;if(/^https?:/i.test(r)&&new URL(r).origin!==location.origin)o.referrer=r.slice(0,500);
+  sessionStorage.setItem(LEAD_FT,JSON.stringify(o));
+}catch(e){}})();
+/* Cloudflare Turnstile — only when leads-config.js sets turnstileSiteKey: script loads on first use, one widget per form */
+const TS_KEY=window.BIO_TURNSTILE_SITE_KEY||'';let tsLib=null;
+function tsLoad(){return tsLib||(tsLib=new Promise((ok,no)=>{window.bioTsOnload=()=>ok(window.turnstile);const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=bioTsOnload';s.async=true;s.onerror=()=>{tsLib=null;no(new Error('turnstile'))};d.head.appendChild(s)}))}
+function tsInit(f){
+  if(!TS_KEY||!f)return Promise.resolve();
+  return f._ts||(f._ts=tsLoad().then(ts=>{const box=d.createElement('div'),b=f.querySelector('[type=submit]');box.className='lead-ts';if(b)b.before(box);else f.appendChild(box);
+    f._tsId=ts.render(box,{sitekey:TS_KEY,action:'lead',appearance:'interaction-only',size:'flexible',callback:t=>{f._tsTok=t},'expired-callback':()=>{f._tsTok=''},'error-callback':()=>{f._tsTok=''}})},()=>{f._ts=null}));
+}
+/* waits up to 10 s for the widget's token; without one the lead is still sent (the API decides whether it is required) */
+function tsToken(f){
+  if(!TS_KEY||!f)return Promise.resolve('');
+  return tsInit(f).then(()=>f._tsId==null?'':new Promise(res=>{const t0=Date.now();(function w(){if(f._tsTok||Date.now()-t0>10000)res(f._tsTok||'');else setTimeout(w,150)})()}));
+}
+function tsReset(f){if(f&&f._tsId!=null&&window.turnstile){f._tsTok='';try{turnstile.reset(f._tsId)}catch(e){}}}
+function postLead(payload,form){
+  const ep=window.BIO_LEADS_ENDPOINT;
+  /* published before the API is switched on (leads-config.js enabled:false): behave like the old static forms */
+  if(!ep&&window.BIO_LEADS_ENABLED===false)return Promise.resolve({ok:true,inert:true});
+  if(!ep||!window.fetch)return Promise.resolve({ok:false,error:'config'});
+  let ft={};try{ft=JSON.parse(sessionStorage.getItem(LEAD_FT)||'{}')}catch(e){}
+  const body=Object.assign({},ft,{page_url:location.href.split('#')[0].slice(0,500),consent_version:LEAD_CV},payload);
+  return tsToken(form).then(tok=>{
+    if(tok)body.turnstile=tok;
+    const ac=window.AbortController?new AbortController():null,tm=setTimeout(()=>{if(ac)ac.abort()},15000);
+    /* text/plain keeps this a "simple" CORS request (no preflight); lead.php decodes the JSON body either way */
+    return fetch(ep,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),signal:ac?ac.signal:undefined})
+      .then(r=>r.json().then(j=>j&&typeof j==='object'?j:{},()=>({error:'http'})))
+      .catch(()=>({error:'network'}))
+      .then(j=>{clearTimeout(tm);tsReset(form);return j.ok===true?j:Object.assign({},j,{ok:false})});
+  });
+}
+window.postLead=postLead;
+function leadData(f){const o={};new FormData(f).forEach((v,k)=>{if(typeof v==='string')o[k]=v.trim()});return o}
+function leadBusy(b,on,label){if(!b)return;if(on){b._t=b.innerHTML;b.disabled=true;b.setAttribute('aria-busy','true');if(label!==false)b.textContent='Sending…'}else{b.disabled=false;b.removeAttribute('aria-busy');if(b._t!=null)b.innerHTML=b._t}}
+const LEAD_MSG={phone:'Please enter a valid 10-digit mobile number.',name:'Please enter your name (letters only).',email:'Please enter a valid email address.',consent_contact:'Please tick the consent box so we can contact you.'};
+function leadErr(f,res){
+  let box=f._err;
+  if(!box||!box.isConnected){box=d.createElement('div');box.className='lead-err';box.setAttribute('role','alert');f._err=box;if(f.dataset.errAfter)f.after(box);else f.appendChild(box)}
+  const fields=res&&res.fields||{},k=Object.keys(fields).find(x=>LEAD_MSG[x]);
+  const msg=res&&res.error==='validation'&&k?LEAD_MSG[k]
+    :res&&res.error==='rate_limited'?'Too many requests from this device. Please call or WhatsApp us and we\u2019ll help right away:'
+    :res&&res.error==='captcha'?'Please complete the quick security check above and try again, or reach us directly:'
+    :'Sorry, we couldn\u2019t send this just now. Your details are still here \u2014 please try again, or reach us directly:';
+  box.innerHTML=`<span>${esc(msg)}</span><span class="lead-alt"><a href="tel:+918860606141">${ico('i-phone')}Call +91 8860-606-141</a><a href="https://wa.me/918860606141?text=${encodeURIComponent('Hi, I want to book a health checkup')}" target="_blank" rel="noopener">${ico('i-wa')}WhatsApp us</a></span>`;
+  box.hidden=false;
+  const bad=Object.keys(fields).map(n=>f.querySelector(`[name="${n}"]`)).filter(Boolean);
+  bad.forEach(x=>x.setAttribute('aria-invalid','true'));if(bad[0])bad[0].focus();
+}
+function leadErrClear(f){if(f._err)f._err.hidden=true;f.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'))}
+/* name attributes, honeypot ("website" — lead.php drops anything that fills it) and the consent notice */
+function leadPrep(f,o){
+  if(!f||f.dataset.leadReady)return;f.dataset.leadReady='1';
+  if(TS_KEY)f.addEventListener('focusin',()=>tsInit(f),{once:true});
+  Object.entries(o.names||{}).forEach(([sel,n])=>{const x=f.querySelector(sel);if(x&&!x.name)x.name=n});
+  f.insertAdjacentHTML('beforeend','<div class="lead-hp" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>');
+  const priv=`<a href="${url('pages/privacy.html')}" target="_blank" rel="noopener">Privacy Policy</a>`,b=f.querySelector('[type=submit]');
+  if(o.consent==='contact'&&b)b.insertAdjacentHTML('beforebegin',`<label class="lead-cs"><input type="checkbox" name="consent_contact" value="1" required><span>I agree that Biocity Healthcare may call, WhatsApp or email me about this request. My details are used only for this and handled as per the ${priv}.</span></label>`);
+  if(o.consent==='call'&&b)b.insertAdjacentHTML('beforebegin',`<label class="cbar-cs"><input type="checkbox" name="consent_contact" value="1" required><span>OK to call me · <a href="${url('pages/privacy.html')}" target="_blank" rel="noopener">Privacy</a></span></label>`);
+  if(o.consent==='marketing'){f.dataset.errAfter='1';f.insertAdjacentHTML('afterend',`<label class="lead-cs lead-cs-nl"><input type="checkbox" name="consent_marketing" value="1"><span>Also send me offers &amp; screening reminders (optional). Unsubscribe anytime \u00b7 ${priv}</span></label>`);f._mk=f.nextElementSibling}
+}
+
 /* ═══ BOOKING MODAL ═══ */
-let modReturn=null;
+let modReturn=null,modCart=false;
 function fillModalOptions(C){
   const s=$('modPkg');if(!s)return;
   const keep=['Custom / Prescription'];
@@ -541,7 +611,7 @@ function showModalSummary(p){
 }
 function openModal(name){
   const m=$('modal');if(!m)return;
-  modReturn=d.activeElement;m.classList.add('on');lock('modal',true);
+  modReturn=d.activeElement;modCart=false;m.classList.add('on');lock('modal',true);
   const s=$('modPkg');let p=null;
   if(name&&CAT){p=CAT.PKGS.find(x=>x.name===name)||CAT.PKGS.find(x=>x.name.toLowerCase().startsWith(String(name).toLowerCase()));}
   if(s){
@@ -556,7 +626,41 @@ function openModal(name){
 function closeModal(){const m=$('modal');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');lock('modal',false);if(modReturn&&modReturn.focus)modReturn.focus()}
 window.openModal=openModal;window.closeModal=closeModal;
 window.onModPkgChange=function(){const s=$('modPkg');if(!s||!CAT)return;const v=s.value;showModalSummary(v&&v[0]==='p'?CAT.pkg(v.slice(1)):null)};
-window.submitForm=function(e){e.preventDefault();const b=$('mGoBtn');if(!b)return;const t=b.textContent;b.textContent='Confirmed! ✓';b.style.background='var(--accentH)';if(window.gtag)gtag('event','generate_lead');setTimeout(()=>{closeModal();b.textContent=t;b.style.background='';e.target.reset();showModalSummary(null)},2400)};
+/* Booking modal (every page, cart checkout too) and the contact page form; success only after the API saved the lead */
+window.submitForm=function(e){
+  e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');if(!b||f._busy)return;
+  const inModal=!!f.closest('#modal'),kind=f.dataset.lead||(inModal?(modCart&&Cart.items.length?'cart':'booking'):'contact');
+  const p=Object.assign(leadData(f),{source_form:kind});
+  if(inModal){const s=$('modPkg');p.package=s&&s.value?s.options[s.selectedIndex].textContent.trim():'';
+    if(kind==='cart')p.cart=Cart.items.map(i=>({key:i.key,type:i.type,name:i.name,price:i.price}))}
+  leadErrClear(f);f._busy=1;leadBusy(b,true);
+  postLead(p,f).then(r=>{
+    f._busy=0;leadBusy(b,false);
+    if(!r.ok){leadErr(f,r);return}
+    const t=b.textContent;b.textContent=inModal?'Confirmed! ✓':'Message sent! ✓';b.style.background='var(--accentH)';
+    if(window.gtag)gtag('event','generate_lead',{form_type:kind});
+    if(kind==='cart'){Cart.items=[];Cart.save()}
+    setTimeout(()=>{if(inModal)closeModal();b.textContent=t;b.style.background='';f.reset();if(inModal)showModalSummary(null)},2400);
+  });
+};
+leadPrep(d.querySelector('#modal form'),{consent:'contact',names:{'#mName':'name','#mPhone':'phone','#mCity':'city','#modPkg':'package'}});
+d.querySelectorAll('form[data-lead="contact"]').forEach(f=>leadPrep(f,{consent:'contact'}));
+
+/* Newsletters (home bento + blog) — email only, marketing opt-in is optional */
+function newsSubmit(e,kind,done){
+  e.preventDefault();const f=e.target,b=f.querySelector('button');if(f._busy)return;
+  const mk=f._mk&&f._mk.querySelector('input'),p=Object.assign(leadData(f),{source_form:kind,consent_marketing:!!(mk&&mk.checked)});
+  leadErrClear(f);f._busy=1;leadBusy(b,true,false);
+  postLead(p,f).then(r=>{
+    f._busy=0;leadBusy(b,false);
+    if(!r.ok){leadErr(f,r);return}
+    if(window.gtag)gtag('event','newsletter_signup',{form_type:kind});
+    done(b);f.reset();if(mk)mk.checked=false;
+  });
+}
+window.subscribeNews=e=>newsSubmit(e,'newsletter_home',()=>{const n=$('newsNote');if(n){n.textContent='You\u2019re in! Watch your inbox for our next issue.';n.classList.add('ok')}});
+window.subNL=e=>newsSubmit(e,'newsletter_blog',b=>{b.textContent='Subscribed! ✓';b.style.background='var(--accentH)';setTimeout(()=>{b.textContent='Subscribe';b.style.background=''},2500)});
+d.querySelectorAll('.news-form,.nl-form').forEach(f=>leadPrep(f,{consent:'marketing',names:{'input[type=email]':'email'}}));
 (function(){const m=$('modal');if(!m)return;m.addEventListener('click',e=>{if(e.target===m)closeModal()});m.addEventListener('keydown',e=>{if(e.key==='Tab')trap(m.querySelector('.mod'),e)})})();
 
 /* ═══ PACKAGE / TEST POPUP (about · every parameter · prep · up-sell · cross-sell) ═══ */
@@ -749,14 +853,23 @@ function bmiAdvice(host,bmi,young){
 
 /* ═══ CALLBACK BAR — always present, no dismiss ═══ */
 (function(){
-  const bar=$('cbar');if(!bar)return;const inner=bar.querySelector('.cbar-in'),tpl=inner.innerHTML;
+  const bar=$('cbar');if(!bar)return;const inner=bar.querySelector('.cbar-in');
+  leadPrep($('cbarForm'),{consent:'call',names:{'input[type=tel]':'phone'}});
+  const tpl=inner.innerHTML;
   bar.addEventListener('submit',e=>{
-    if(!e.target.closest('#cbarForm'))return;e.preventDefault();
-    const inp=e.target.querySelector('input'),fld=e.target.querySelector('.cbar-fld'),v=(inp.value||'').replace(/\D/g,'');
+    const f=e.target;if(!f.closest('#cbarForm'))return;e.preventDefault();if(f._busy)return;
+    const inp=f.querySelector('input[type=tel]'),fld=f.querySelector('.cbar-fld'),cs=f.querySelector('[name=consent_contact]'),v=(inp.value||'').replace(/\D/g,'');
+    leadErrClear(f);fld.style.borderColor='';
     if(v.length<10){fld.style.borderColor='#ef4444';inp.focus();return}
-    inner.innerHTML=`<div class="cbar-ok">${ico('i-check')}Thank you! Our health advisor will call you within 5 minutes.</div>`;
-    if(window.gtag)gtag('event','callback_request');
-    setTimeout(()=>{inner.innerHTML=tpl},5000);
+    if(cs&&!cs.checked){leadErr(f,{error:'validation',fields:{consent_contact:'required'}});return}
+    const b=f.querySelector('[type=submit]');f._busy=1;leadBusy(b,true);
+    postLead(Object.assign(leadData(f),{source_form:'callback'}),f).then(r=>{
+      f._busy=0;leadBusy(b,false);
+      if(!r.ok){leadErr(f,r);return}
+      inner.innerHTML=`<div class="cbar-ok">${ico('i-check')}Thank you! Our health advisor will call you within 5 minutes.</div>`;
+      if(window.gtag)gtag('event','callback_request');
+      setTimeout(()=>{inner.innerHTML=tpl},5000);
+    });
   });
 })();
 

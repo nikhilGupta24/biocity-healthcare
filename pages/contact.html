@@ -97,13 +97,13 @@
         <div class="pb-k">Send a Message</div>
         <h3 style="font-family:'Fraunces',serif;font-size:1.4rem;font-weight:800;letter-spacing:-.02em;margin-bottom:4px">We'll get back fast.</h3>
         <p style="font-size:.78rem;color:var(--text2);font-weight:300;margin-bottom:20px">Fill in your details and our care team will call you within 30 minutes.</p>
-        <form onsubmit="submitForm(event)">
-          <div class="mf"><label>Full Name</label><input type="text" placeholder="Your name" required></div>
-          <div class="mf"><label>Phone</label><input type="tel" placeholder="+91 XXXXX XXXXX" required></div>
-          <div class="mf"><label>Email</label><input type="email" placeholder="you@email.com"></div>
-          <div class="mf"><label>City</label><input type="text" placeholder="Your city" required></div>
-          <div class="mf"><label>Message</label><input type="text" placeholder="How can we help?"></div>
-          <button type="submit" class="m-go" id="mGoBtn">Send Message</button>
+        <form onsubmit="submitForm(event)" data-lead="contact">
+          <div class="mf"><label for="cName">Full Name</label><input id="cName" name="name" type="text" placeholder="Your name" autocomplete="name" maxlength="80" required></div>
+          <div class="mf"><label for="cPhone">Phone</label><input id="cPhone" name="phone" type="tel" placeholder="+91 XXXXX XXXXX" autocomplete="tel" inputmode="tel" maxlength="16" required></div>
+          <div class="mf"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" placeholder="you@email.com" autocomplete="email"></div>
+          <div class="mf"><label for="cCity">City</label><input id="cCity" name="city" type="text" placeholder="Your city" autocomplete="address-level2" maxlength="80" required></div>
+          <div class="mf"><label for="cMsg">Message</label><input id="cMsg" name="message" type="text" placeholder="How can we help?" maxlength="2000"></div>
+          <button type="submit" class="m-go" id="cGoBtn">Send Message</button>
         </form>
       </div>
     </div>
@@ -187,6 +187,7 @@
 
 
 <script src="../assets/icons/icons.js"></script>
+<script src="../assets/leads-config.js"></script>
 <script src="../assets/site.js"></script>
 </body>
 </html>
