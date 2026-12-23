@@ -62,7 +62,7 @@ jobs:
             rsync -a \
               --exclude='.git' --exclude='.github' --exclude='.codegraph' --exclude='.gitignore' \
               --exclude='.env*' --exclude='docs' --exclude='supabase' --exclude='scripts' \
-              --exclude='node_modules' --exclude='*.md' --exclude='*.code-workspace' \
+              --exclude='leads-api' --exclude='node_modules' --exclude='*.md' --exclude='*.code-workspace' \
               "$1/" "$2/"
           }
           site main-src _site
