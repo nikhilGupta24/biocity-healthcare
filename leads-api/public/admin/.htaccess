@@ -1,0 +1,16 @@
+# Admin dashboard: never cached, strict CSP (all scripts/styles are local files)
+DirectoryIndex overview.php index.php
+
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store, no-cache, must-revalidate, private"
+  Header always set Pragma "no-cache"
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+  Header always set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+
+<FilesMatch "^_init\.php$">
+  Require all denied
+</FilesMatch>
+
+# Optional extra lock: only allow office IPs (also see ADMIN_ALLOWED_IPS in config.php)
+# Require ip 203.0.113.10

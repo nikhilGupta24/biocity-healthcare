@@ -1,11 +1,15 @@
 name: Deploy static site to GitHub Pages
 
+# One artifact: main at the site root, plus the feature/accounts-payments demo
+# under /payment-login-demo/ when that branch exists. A push to the demo branch
+# re-runs this workflow through demo-redeploy.yml on that branch.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -20,9 +24,57 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    env:
+      DEMO_BRANCH: feature/accounts-payments
+      DEMO_DIR: payment-login-demo
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-src
+
+      - name: Look for the demo branch
+        id: demo
+        working-directory: main-src
+        run: |
+          if git ls-remote --exit-code --heads origin "$DEMO_BRANCH" >/dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$DEMO_BRANCH not found, deploying main only"
+          fi
+
+      - name: Checkout demo branch
+        id: demo_checkout
+        if: steps.demo.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEMO_BRANCH }}
+          path: demo-src
+
+      - name: Assemble site
+        env:
+          WITH_DEMO: ${{ steps.demo_checkout.outcome == 'success' }}
+        run: |
+          site() {
+            mkdir -p "$2"
+            rsync -a \
+              --exclude='.git' --exclude='.github' --exclude='.codegraph' --exclude='.gitignore' \
+              --exclude='.env*' --exclude='docs' --exclude='supabase' --exclude='scripts' \
+              --exclude='leads-api' --exclude='node_modules' --exclude='*.md' --exclude='*.code-workspace' \
+              "$1/" "$2/"
+          }
+          site main-src _site
+          if [ "$WITH_DEMO" = "true" ]; then
+            site demo-src "_site/$DEMO_DIR"
+            find "_site/$DEMO_DIR" -name '*.html' -exec sed -i -E \
+              's|<meta name="robots" content="[^"]*">|<meta name="robots" content="noindex, nofollow">|' {} +
+            echo "Demo: $(git -C demo-src rev-parse --short HEAD) → /$DEMO_DIR/" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Demo: not deployed" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Main: $(git -C main-src rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
       # Ensures Pages is enabled and its source is set to "GitHub Actions"
       # (self-heals a stalled "deploy from a branch" configuration).
@@ -34,7 +86,21 @@ jobs:
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
+
+      # While Settings → Pages → Source is "Deploy from a branch", GitHub also
+      # publishes plain main on every push; deploy after it so the demo survives.
+      - name: Wait for branch-based Pages deploys
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 1 30); do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=30" \
+              --jq '[.workflow_runs[] | select(.path == "dynamic/pages/pages-build-deployment" and .status != "completed")] | length' || echo 0)
+            [ "$busy" = "0" ] && exit 0
+            echo "Waiting for $busy branch-based Pages run(s)…"
+            sleep 10
+          done
 
       - name: Deploy to GitHub Pages
         id: deployment

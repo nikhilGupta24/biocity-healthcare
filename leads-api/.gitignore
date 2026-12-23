@@ -1,0 +1,6 @@
+# Anchored to this folder: core.ignorecase=true on macOS would otherwise also ignore src/Config.php
+/config.php
+/storage/
+*.sqlite
+*.sqlite-journal
+.DS_Store

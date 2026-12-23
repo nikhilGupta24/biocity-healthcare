@@ -46,6 +46,7 @@ chevron:'<path d="m6 9 6 6 6-6"/>',
 phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
 cart:'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
 zoom:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
 flask:'<path d="M9 3h6M10 3v6l-4.5 8A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 9V3"/>',
 pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
 trend:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
@@ -81,6 +82,12 @@ wa:'<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-
   w.innerHTML='<svg width="0" height="0"><defs>'+out+'</defs></svg>';d.body.insertBefore(w,d.body.firstChild);
 })();
 const ico=(id,cls)=>`<svg class="ic${cls?' '+cls:''}"><use href="#${id}"/></svg>`;
+/* package / test icons & illustrations (assets/icons/icons.js) — every helper degrades to '' if the module is absent */
+const BI=window.BI||null;
+const icB=(i,size,o)=>BI&&i?BI.badge(i,size,o):'';
+const icG=(i,o)=>BI&&i?BI.glyph(i,o):'';
+const icIll=(i,o)=>BI&&i?BI.illo(i,o):'';
+const iPkg=p=>BI&&p?BI.pkg(p):null,iPanel=c=>BI?BI.panel(c):null,iTest=t=>BI&&t?BI.test(t):null,iSec=s=>BI&&s?BI.section(s):null,iDept=n=>BI?BI.dept(n):null,iArea=a=>BI?BI.area(a):null;
 
 /* ---------- overlays: one scroll lock shared by menu, modals, drawer, popup, lightbox ---------- */
 const locks=new Set();
@@ -193,7 +200,7 @@ function catalog(){
     const TESTS=(data.tests||[]).filter(t=>t.status!=='Inactive'&&t.offer_price);
     const dmap={};TESTS.forEach(t=>{const k=t.department||'Other';(dmap[k]=dmap[k]||[]).push(t)});
     const DEPTS=Object.keys(dmap).sort().map(name=>({name,tests:dmap[name]}));
-    const SYN=[[/diab|hba1c|glucose|sugar/,'diabetes sugar blood sugar hba1c glucose'],[/lipid|cholesterol|triglyc/,'cholesterol lipid heart cardiac triglycerides'],[/thyroid|tsh|\bt3\b|\bt4\b/,'thyroid tsh t3 t4'],[/vitamin ?d|25.?oh/,'vitamin d bone'],[/b12|cobalamin/,'vitamin b12 fatigue'],[/haemogram|hemogram|\bcbc\b|complete blood/,'cbc blood count anemia'],[/creatinine|urea|\bkft\b|renal/,'kidney renal kft creatinine'],[/sgpt|sgot|bilirubin|\blft\b/,'liver lft'],[/prostate|\bpsa\b/,'prostate men'],[/testoster|estrogen|prolactin|\bpcod\b|\bpcos\b/,'hormone hormonal women pcos'],[/uric/,'uric acid gout'],[/hiv|hbsag|vdrl/,'std infection']];
+    const SYN=[[/diab|hba1c|glucose|sugar/,'diabetes sugar blood sugar hba1c glucose'],[/lipid|cholesterol|triglyc/,'cholesterol lipid heart cardiac triglycerides'],[/thyroid|tsh|\bt3\b|\bt4\b/,'thyroid tsh t3 t4'],[/vitamin ?d|25.?oh/,'vitamin d bone'],[/b12|cobalamin/,'vitamin b12 fatigue'],[/haemogram|hemogram|\bcbc\b|complete blood/,'cbc blood count anemia'],[/creatinine|urea|\bkft\b|renal/,'kidney renal kft creatinine'],[/sgpt|sgot|bilirubin|\blft\b/,'liver lft'],[/prostate|\bpsa\b/,'prostate men'],[/testoster|estrogen|prolactin|\bpcod\b|\bpcos\b|\bpmos\b/,'hormone hormonal women pcos pmos'],[/uric/,'uric acid gout'],[/hiv|hbsag|vdrl/,'std infection']];
     const syn=s=>{const l=s.toLowerCase();return SYN.filter(x=>x[0].test(l)).map(x=>x[1]).join(' ')};
     PKGS.forEach(p=>{const raw=fix(p.name+' '+p.section_title+' '+(p.about||'')+' '+(p.claimed_tests||'')+' '+(p.components||[]).map(c=>c.test).join(' '));p._hay=(raw+' '+syn(raw)).toLowerCase()});
     TESTS.forEach(t=>{const raw=fix(t.name+' '+(t.profile||'')+' '+(t.department||'')+' '+(t.sample||''));t._hay=(raw+' '+syn(raw)).toLowerCase()});
@@ -206,52 +213,302 @@ function catalog(){
   return catP;
 }
 
-/* ═══ HEADER MEGA-MENU — category rail + Healthians-style list (rail is painted once per segment, so it scrolls freely) ═══ */
-function buildMega(C){
-  const box=$('megaCk');if(!box)return;
-  const st={seg:'chk',cat:0};let intent;
-  box.innerHTML=`<div class="mx-seg"><button type="button" class="on" data-seg="chk">${ico('i-shield')}Health Checkups</button><button type="button" data-seg="lab">${ico('i-droplet')}Lab Tests</button></div>
-    <div class="mx-body"><div class="mx-rail" role="listbox" aria-label="Categories"></div><div class="mx-panel"></div></div>
-    <div class="mx-foot"><a href="${url('pages/full-body-checkup.html')}">Full Body Checkup</a><a href="${url('pages/offers.html')}">Offers &amp; Packages</a><a href="${url('pages/bmi-calculator.html')}">BMI Calculator</a><a class="mx-foot-all" href="${url('pages/catalog.html')}">Browse full catalog →</a></div>`;
-  const rail=box.querySelector('.mx-rail'),panel=box.querySelector('.mx-panel');
-  const cats=()=>st.seg==='chk'?C.SECTIONS.map((s,i)=>({label:s.short,count:C.PKGS.filter(p=>p.section_id==s.id).length,i})):C.DEPTS.map((x,i)=>({label:x.name,count:x.tests.length,i}));
-  function paintRail(){
-    rail.innerHTML=cats().map(c=>`<button type="button" role="option" class="mx-cat${c.i===st.cat?' on':''}" data-i="${c.i}" style="--tc:${TAB_COLORS[c.i%TAB_COLORS.length]}"><span class="mxc-ic">${ico(MX_ICONS[c.i%MX_ICONS.length])}</span><span class="mxc-n"><span>${esc(c.label)}</span><span class="mxc-c">${c.count} ${st.seg==='chk'?'packages':'tests'}</span></span>${ico('i-arrow','mxc-chev')}</button>`).join('');
-    rail.scrollTop=0;
-  }
-  function paintPanel(){
-    let title,sub,href,links;
-    if(st.seg==='chk'){const s=C.SECTIONS[st.cat],list=C.PKGS.filter(p=>p.section_id==s.id);title=s.title;sub=list.length+' packages';href=url('pages/catalog.html?section='+s.id);
-      links=list.map(p=>`<a class="mx-link" href="${url('pages/catalog.html?pkg='+p.num)}">${esc(p.name)} <small>${esc(testsLabel(p))}</small></a>`)}
-    else{const x=C.DEPTS[st.cat];title=x.name;sub=x.tests.length+' tests';href=url('pages/catalog.html?dept='+encodeURIComponent(x.name));
-      links=x.tests.slice(0,36).map(t=>{const [n,smp]=splitName(t);return `<a class="mx-link" href="${url('pages/catalog.html?test='+encodeURIComponent(t.code||t.name))}">${esc(n)}${smp?` <small>${esc(smp)}</small>`:''}</a>`})}
-    panel.innerHTML=`<div class="mx-phead"><div><b>${esc(title)}</b><small>${sub}</small></div><a class="mx-viewall" href="${href}">View all ${ico('i-arrow')}</a></div><div class="mx-list">${links.join('')}</div>`;
-    panel.scrollTop=0;
-  }
-  function select(i){if(i===st.cat)return;st.cat=i;rail.querySelectorAll('.mx-cat').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));paintPanel()}
-  rail.addEventListener('mouseover',e=>{const b=e.target.closest('.mx-cat');if(!b)return;clearTimeout(intent);intent=setTimeout(()=>select(+b.dataset.i),70)});
-  rail.addEventListener('mouseleave',()=>clearTimeout(intent));
-  rail.addEventListener('click',e=>{const b=e.target.closest('.mx-cat');if(b)select(+b.dataset.i)});
-  rail.addEventListener('focusin',e=>{const b=e.target.closest('.mx-cat');if(b)select(+b.dataset.i)});
-  box.querySelectorAll('.mx-seg button').forEach(b=>b.addEventListener('click',()=>{if(st.seg===b.dataset.seg)return;st.seg=b.dataset.seg;st.cat=0;box.querySelectorAll('.mx-seg button').forEach(x=>x.classList.toggle('on',x===b));paintRail();paintPanel()}));
-  paintRail();paintPanel();
+/* ═══ MENU MODEL — shared by the header mega-menu and the mobile drill-down (no prices anywhere in either) ═══ */
+const SEC_INTRO={
+  1:'Head-to-toe screening that catches silent changes early.',
+  2:'Women’s and men’s health — hormones, fertility, PCOS, prostate and more.',
+  3:'The right checkup for every life stage, from kids to super seniors.',
+  4:'Focused panels to screen for or monitor diabetes, heart, thyroid, liver and more.',
+  5:'Deep-dive into one organ at a time — heart, liver, kidney, lungs and more.',
+  6:'Built around how you live — desk jobs, night shifts, fitness, smoking, sleep.',
+  7:'Checkups for couples, parents and the whole family, booked together.',
+  8:'Workforce wellness programmes for offices, factories and fleets.',
+  9:'Speciality screening — cancer, cardiac risk, allergy, autoimmune, hormones.'
+};
+const DEPT_INTRO={
+  'Allergy':'Find out which foods, drugs or inhalants trigger your allergy.',
+  'Chromatography':'Heavy-metal screening such as blood and urine lead levels.',
+  'Clinical Biochemistry':'Sugar, cholesterol, liver, kidney, vitamins, hormones and more.',
+  'Clinical Microbiology':'Cultures and smears that find an infection and the right antibiotic.',
+  'Clinical Pathology':'Routine urine, stool and semen examinations.',
+  'Cytogenetics':'Chromosome and malignant-cell studies.',
+  'Cytology':'Cell-level screening, including Pap smear and FNAC.',
+  'Endocrinology':'Specialised hormone tests such as renin activity.',
+  'Flow Cytometry':'Immune-cell counts (CD4/CD8) and HLA-B27 typing.',
+  'Hematology':'Blood counts, clotting and anaemia work-ups.',
+  'Histopathology':'Biopsy and tissue examination by expert pathologists.',
+  'Immunology and Serology':'Antibodies, infections, autoimmune and tumour markers.',
+  'Molecular Biology':'PCR-based detection of viruses and genetic markers.'
+};
+/* keep in step with POPULAR in index.html (homepage "Popular" tab) */
+const POP_PKGS=[1,2,10,18,31,34,39,28,23,43];
+const POP_TEST_RX=[/complete blood count|haemogram|hemogram/i,/hba1c|glycated/i,/thyroid profile/i,/lipid profile/i,/25.?oh|25.?hydroxy/i,/b12|cobalamin/i,/liver function/i,/kidney function|renal function/i,/urine routine/i,/uric acid/i,/c.?reactive|\bcrp\b/i,/iron/i];
+const AREA_SHORT={'Blood count':'CBC','Heart & lipids':'Lipids','Cardiac markers':'Cardiac','Diabetes':'Sugar','Bone & minerals':'Bone','Immunity & allergy':'Allergy','Sexual health':'STD'};
+const nTests=p=>parseInt(p.claimed_tests,10)||paramCount(p);
+const PKG_FILTERS=[
+  {k:'women',label:'For women',rx:/women|pmos|pcod|pregnan|menopaus|breast/i},
+  {k:'men',label:'For men',rx:/\bmen'?s\b|testoster|prostate/i},
+  {k:'senior',label:'Seniors',rx:/senior|parents/i},
+  {k:'kids',label:'Kids & teens',rx:/kids|school|teen|college|young/i},
+  {k:'heart',label:'Diabetes & heart',rx:/diabet|heart|cardiac|hypertens|stroke/i},
+  {k:'u50',label:'Under 50 tests',f:p=>nTests(p)<50},
+  {k:'100',label:'100+ tests',f:p=>nTests(p)>=100}
+];
+const LAB_QUICK=['CBC','Thyroid','Vitamin D','HbA1c','Lipid','Liver','Kidney','Vitamin B12','Urine'];
+function menuModel(C){
+  if(C._menu)return C._menu;
+  const hl=p=>areasOf(p).map(a=>AREA_SHORT[a]||a);
+  const secPk=C.SECTIONS.map(s=>C.PKGS.filter(p=>p.section_id==s.id));
+  const popRank=p=>{const i=POP_PKGS.indexOf(p.num);return i<0?99:i};
+  const pickPkg=list=>list.slice().sort((a,b)=>popRank(a)-popRank(b)||areasOf(b).length-areasOf(a).length||paramCount(b)-paramCount(a))[0];
+  const pickTest=list=>{for(const rx of POP_TEST_RX){const t=list.find(x=>rx.test(x.name));if(t)return t}return list.find(x=>x.nabl==='Yes')||list[0]};
+  const popTests=[];POP_TEST_RX.forEach(rx=>{const t=C.TESTS.find(x=>rx.test(x.name)&&!popTests.includes(x));if(t)popTests.push(t)});
+  const popPkgs=POP_PKGS.map(n=>C.pkg(n)).filter(Boolean);
+  const filters=PKG_FILTERS.map(f=>{const test=f.f||(p=>f.rx.test(p.name));return Object.assign({},f,{test,n:C.PKGS.filter(test).length})}).filter(f=>f.n);
+  const words=q=>String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+  function find(list,q,name){const ws=words(q);if(!ws.length)return[];
+    return list.filter(x=>ws.every(w=>(x._hay||'').includes(w))).map(x=>{const n=name(x).toLowerCase();return[x,n.startsWith(ws[0])?0:n.includes(ws[0])?1:2]}).sort((a,b)=>a[1]-b[1]).map(a=>a[0])}
+  const testName=t=>splitName(t)[0];
+  const sampleOf=t=>splitName(t)[1]||String(t.sample||'').replace(/\s*\([^)]*\)/g,'').trim()||'Blood';
+  const fasting=t=>/yes/i.test(t.fasting||'');
+  /* search rows say why a package matched ("Includes Vitamin D Total") instead of generic highlights */
+  const hint=(p,q)=>{const w=words(q)[0];if(!w||p.name.toLowerCase().includes(w))return'';const c=(p.components||[]).find(c=>c.test.toLowerCase().includes(w));return c?'Includes '+compName(c):''};
+  C._menu={hl,hint,secPk,pickPkg,pickTest,popTests,popPkgs,filters,testName,sampleOf,fasting,isPop:p=>POP_PKGS.includes(p.num),
+    search:q=>({pk:find(C.PKGS,q,p=>p.name),ts:find(C.TESTS,q,testName)}),
+    mark(s,q){s=String(s||'');const w=words(q)[0],i=w?s.toLowerCase().indexOf(w):-1;return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+w.length))+'</mark>'+esc(s.slice(i+w.length))}};
+  return C._menu;
+}
+/* chip rows that must stay within N lines: overflowing chips are hidden whole (never half-clipped, never tabbable) */
+function fitChips(row,lines){
+  if(!row)return;const ch=[...row.children].filter(x=>!x.classList.contains('mx-chl'));ch.forEach(x=>x.hidden=false);
+  const tops=[];ch.forEach(x=>{const t=x.offsetTop;if(!tops.some(v=>Math.abs(v-t)<4))tops.push(t)});tops.sort((a,b)=>a-b);
+  const lim=tops[(lines||1)-1];if(lim==null)return;ch.forEach(x=>{if(x.offsetTop>lim+4)x.hidden=true});
 }
 
-/* ═══ MOBILE DOUBLE-NAV: segment → category → items ═══ */
-function buildMobileNav(C){
-  const box=$('mmBrowse');if(!box)return;let seg='chk';
-  const cats=()=>seg==='chk'?C.SECTIONS.map((s,i)=>({label:s.short,count:C.PKGS.filter(p=>p.section_id==s.id).length,i})):C.DEPTS.map((x,i)=>({label:x.name,count:x.tests.length,i}));
-  function itemsFor(i){
-    if(seg==='chk'){const s=C.SECTIONS[i];const l=C.PKGS.filter(p=>p.section_id==s.id);return{title:s.short,all:l.length,href:url('pages/catalog.html?section='+s.id),items:l.map(p=>({href:url('pages/catalog.html?pkg='+p.num),name:p.name,sub:testsLabel(p),ic:'i-shield'}))}}
-    const x=C.DEPTS[i];return{title:x.name,all:x.tests.length,href:url('pages/catalog.html?dept='+encodeURIComponent(x.name)),items:x.tests.slice(0,20).map(t=>({href:url('pages/catalog.html?test='+encodeURIComponent(t.code||t.name)),name:splitName(t)[0],sub:t.sample||x.name,ic:'i-droplet'}))};
+/* ═══ HEADER MEGA-MENU — tabs + search · category rail (painted once per segment, so it keeps its scroll) ·
+   adaptive pane: ≤3 items tall cards + popular strip · 4–8 rich cards · 9+ dense list in a masked scroll area ·
+   spotlight column (bottom band on narrow panes) ═══ */
+function buildMega(C){
+  const box=$('megaCk');if(!box)return;
+  const M=menuModel(C),item=box.closest('.nl-item'),trig=item&&item.querySelector('.nl-btn');
+  const st={seg:'chk',cat:0,filter:null,q:''};let intent,qT,rzT,left=true;
+  const ph=()=>st.seg==='chk'?`Search ${C.PKGS.length} health checkups & ${C.TESTS.length} tests`:`Search ${C.TESTS.length} lab tests`;
+  box.setAttribute('aria-label','Checkups and tests');
+  box.innerHTML=`<div class="mx-top"><div class="mx-seg" role="tablist" aria-label="Browse" data-on="chk"><button type="button" role="tab" id="mxSegChk" aria-selected="true" class="on" data-seg="chk">${ico('i-shield')}<span>Health Checkups</span><small>${C.PKGS.length}</small></button><button type="button" role="tab" id="mxSegLab" aria-selected="false" tabindex="-1" data-seg="lab">${ico('i-droplet')}<span>Lab Tests</span><small>${C.TESTS.length}</small></button></div>
+    <div class="mx-search">${ico('i-search')}<input type="search" placeholder="${ph()}" aria-label="Search checkups and lab tests" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="mx-sx" aria-label="Clear search" hidden>${ico('i-x')}</button></div></div>
+    <div class="mx-body"><div class="mx-rail" role="tablist" aria-orientation="vertical" aria-label="Categories"></div><div class="mx-pane" id="mxPane" role="tabpanel"></div></div>
+    <div class="mx-foot"><div class="mx-trust"><span>${ico('i-shield')}NABL-accredited lab</span><span>${ico('i-home')}Free home collection</span><span>${ico('i-clock')}Reports in 24 hrs</span></div><div class="mx-links"><a href="${url('pages/full-body-checkup.html')}">Full Body Checkup</a><a href="${url('pages/offers.html')}">Offers &amp; Packages</a><a href="${url('pages/bmi-calculator.html')}">BMI Calculator</a></div><a class="mx-foot-all" href="${url('pages/catalog.html')}">Browse full catalog ${ico('i-arrow')}</a></div>`;
+  const rail=box.querySelector('.mx-rail'),pane=box.querySelector('.mx-pane'),seg=box.querySelector('.mx-seg'),inp=box.querySelector('.mx-search input'),sx=box.querySelector('.mx-sx');
+  const cats=()=>st.seg==='chk'?C.SECTIONS.map((s,i)=>({label:s.short,count:M.secPk[i].length,i,inf:iSec(s)})):C.DEPTS.map((x,i)=>({label:x.name,count:x.tests.length,i,inf:iDept(x.name)}));
+  const hue=(inf,i)=>inf&&BI?BI.hex(inf):TAB_COLORS[i%TAB_COLORS.length];
+
+  function paintRail(){
+    rail.innerHTML=cats().map(c=>{const on=c.i===st.cat&&!st.filter;return `<button type="button" role="tab" id="mxc-${c.i}" aria-controls="mxPane" aria-selected="${on}" tabindex="${c.i===st.cat?0:-1}" class="mx-cat${on?' on':''}" data-i="${c.i}" style="--tc:${hue(c.inf,c.i)}"><span class="mxc-ic">${c.inf?icG(c.inf):ico(MX_ICONS[c.i%MX_ICONS.length])}</span><span class="mxc-n"><span>${esc(c.label)}</span><span class="mxc-c">${c.count} ${st.seg==='chk'?(c.count===1?'package':'packages'):(c.count===1?'test':'tests')}</span></span>${ico('i-arrow','mxc-chev')}</button>`}).join('');
+    rail.scrollTop=0;masks(rail);
   }
-  box.innerHTML=`<div class="mmb-seg" id="mmbSeg"><button type="button" data-seg="chk" class="on">${ico('i-shield')}Health Checkups</button><button type="button" data-seg="lab">${ico('i-droplet')}Lab Tests</button></div><div class="mmb-track"><div class="mmb-cats" id="mmbCats"></div><div class="mmb-p2" id="mmbP2" hidden></div></div>`;
-  const catsEl=$('mmbCats'),p2=$('mmbP2'),sc=()=>box.closest('.mm-scroll');
-  function paintCats(){catsEl.innerHTML=cats().map(c=>`<button type="button" class="mmb-cat" data-i="${c.i}" style="--tc:${TAB_COLORS[c.i%TAB_COLORS.length]}"><span class="mmc-ic">${ico(MX_ICONS[c.i%MX_ICONS.length])}</span><span class="mmc-n"><span>${esc(c.label)}</span><span class="mmc-c">${c.count} ${seg==='chk'?'packages':'tests'}</span></span>${ico('i-arrow','mmc-chev')}</button>`).join('');catsEl.querySelectorAll('.mmb-cat').forEach(b=>b.addEventListener('click',()=>openL2(+b.dataset.i)))}
-  function backL1(){p2.hidden=true;catsEl.classList.remove('hide');if(sc())sc().scrollTop=0}
-  function openL2(i){const pd=itemsFor(i);p2.innerHTML=`<button class="mmb-back" type="button">${ico('i-arrow')}All ${seg==='chk'?'categories':'departments'}</button><div class="mmb-l2h"><b>${esc(pd.title)}</b><a href="${pd.href}">View all ${pd.all} →</a></div><div class="mmb-items">${pd.items.map(it=>`<a class="mmb-item" href="${it.href}"><span class="mi-ic">${ico(it.ic)}</span><span class="mi-t"><b>${esc(it.name)}</b><span>${esc(it.sub)}</span></span></a>`).join('')}</div>`;catsEl.classList.add('hide');p2.hidden=false;p2.querySelector('.mmb-back').addEventListener('click',backL1);if(sc())sc().scrollTop=0}
-  $('mmbSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{seg=b.dataset.seg;$('mmbSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));backL1();paintCats()}));
-  box._reset=backL1;paintCats();
+  function syncRail(){rail.classList.toggle('dim',!!st.q);rail.querySelectorAll('.mx-cat').forEach(b=>{const i=+b.dataset.i,on=i===st.cat&&!st.filter&&!st.q;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=i===st.cat?0:-1})}
+
+  /* ---- item renderers ---- */
+  const pHref=p=>url('pages/catalog.html?pkg='+p.num),tHref=t=>url('pages/catalog.html?test='+encodeURIComponent(t.code||t.name));
+  const eyeHTML=e=>{const i=e.search(/ (in|·) /);return i<0?esc(e):`<span>${esc(e.slice(0,i))}<span class="mx-sp-in">${esc(e.slice(i))}</span></span>`};
+  const fitHl=a=>{let n=0;return a.filter((x,i)=>i<3&&(i===0||(n+x.length+3)<=26)&&(n+=x.length+3))};
+  const go=`<span class="mx-go">View details ${ico('i-arrow')}</span>`;
+  const tag=(on,lbl)=>on?`<span class="mx-tag">${ico('i-star')}${lbl}</span>`:'';
+  const cardP=(p,k,top,lbl,hl)=>`<a class="mx-it mx-card" href="${pHref(p)}" data-nav style="--i:${k}">${icB(iPkg(p),'md')}<span class="mx-ct"><b>${esc(p.name)}</b><span class="mx-meta">${esc(testsLabel(p))} · ${(p.components||[]).length} panels${tag(top,lbl)}</span><span class="mx-hl">${fitHl((hl||M.hl)(p)).map(x=>`<i>${esc(x)}</i>`).join('')}</span></span>${go}</a>`;
+  const rowP=(p,k,q,hl)=>{const h=(hl||M.hl)(p).slice(0,2),hn=q&&M.hint(p,q);return `<a class="mx-it mx-row" href="${pHref(p)}" data-nav style="--i:${k}">${icB(iPkg(p),'sm')}<span class="mx-ct"><b>${M.mark(p.name,q)}</b><span class="mx-meta">${esc(testsLabel(p))}${hn?' · '+M.mark(hn,q):h.length?' · '+esc(h.join(' · ')):''}</span></span>${ico('i-arrow','mx-ar')}</a>`};
+  const tChips=t=>[t.tat?esc(t.tat):'24-48 hrs',M.fasting(t)?'Fasting':'No fasting',t.nabl==='Yes'?'NABL':''].filter(Boolean);
+  const cardT=(t,k,top,lbl)=>`<a class="mx-it mx-card" href="${tHref(t)}" data-nav style="--i:${k}">${icB(iTest(t),'md')}<span class="mx-ct"><b>${esc(M.testName(t))}</b><span class="mx-meta">${esc(M.sampleOf(t))}${t.profile?' · '+esc(t.profile):''}${tag(top,lbl)}</span><span class="mx-hl">${tChips(t).map(x=>`<i>${x}</i>`).join('')}</span></span>${go}</a>`;
+  const rowT=(t,k,q)=>`<a class="mx-it mx-row" href="${tHref(t)}" data-nav style="--i:${k}">${icB(iTest(t),'sm')}<span class="mx-ct"><b>${M.mark(M.testName(t),q)}</b><span class="mx-meta">${esc(M.sampleOf(t))} · ${esc(t.tat||'24-48 hrs')}</span></span>${ico('i-arrow','mx-ar')}</a>`;
+  const CAP=48;
+  function grid(list,kind,top,lbl,href){
+    const n=list.length,many=n>8,show=list.slice(0,CAP),more=n-show.length;
+    /* highlights: each package's least-common panels within this list first, so neighbouring cards don't all read "CBC · Liver" */
+    const freq={};if(kind==='p')list.forEach(p=>M.hl(p).forEach(a=>{freq[a]=(freq[a]||0)+1}));
+    const hl=p=>M.hl(p).map((a,i)=>[a,freq[a]*100+i]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+    const html=show.map((x,k)=>many?(kind==='p'?rowP(x,k,'',hl):rowT(x,k)):(kind==='p'?cardP(x,k,x===top,lbl,hl):cardT(x,k,x===top,lbl))).join('')
+      +(more>0?`<a class="mx-it mx-more" href="${href}" data-nav style="--i:${show.length}">${ico('i-plus')}<span><b>${more} more ${kind==='p'?'packages':'tests'}</b><small>View the complete list</small></span>${ico('i-arrow','mx-ar')}</a>`:'');
+    return `<div class="mx-grid" data-kind="${many?'row':'card'}"${!many&&n<=3?` data-tall="${n}"`:''}${!many&&n>3&&n%2?' data-odd':''}>${html}</div>`;
+  }
+  function strip(kind,exclude,max){
+    const list=(kind==='p'?M.popPkgs:M.popTests).filter(x=>!exclude.includes(x)).slice(0,max||4);
+    return list.length?`<div class="mx-strip"><h5 class="mx-gh">${ico('i-star')}${kind==='p'?'Popular checkups':'Popular lab tests'}</h5><div class="mx-grid" data-kind="row" data-fixed>${list.map((x,k)=>kind==='p'?rowP(x,k+8):rowT(x,k+8)).join('')}</div></div>`:'';
+  }
+  function spotP(p,eye){
+    if(!p)return'';const inf=iPkg(p),a=areasOf(p),cs=p.components||[];
+    return `<aside class="mx-spot" style="--fc:${hue(inf,0)}" aria-label="${esc(eye)}"><span class="mx-sp-eye">${ico('i-star')}${eyeHTML(eye)}</span>
+      <a class="mx-sp-ill" href="${pHref(p)}" tabindex="-1" aria-hidden="true">${icIll(inf,{parallax:false})||icB(inf,'lg')}</a>
+      <div class="mx-sp-tx"><b>${esc(p.name)}</b><span>${esc(testsLabel(p))} · ${(p.components||[]).length} panels · Reports in ${reportsWithin(p.offer_price)}</span></div>
+      <div class="mx-sp-chips">${a.map(x=>`<span>${icG(iArea(x),{tint:true})}${esc(x)}</span>`).join('')}</div>
+      ${cs.length?`<div class="mx-sp-rel" data-total="${cs.length}"><small>What’s included</small>${cs.slice(0,4).map(c=>`<span>${icG(iPanel(c),{tint:true})||ico('i-check')}${esc(compName(c))}</span>`).join('')}<em></em></div>`:''}
+      <div class="mx-sp-cta"><button type="button" class="mx-b2" data-act="openp" data-v="${p.num}" data-nav>View details</button><button type="button" class="mx-b1" data-act="book" data-name="${esc(p.name)}" data-nav>Book now ${ico('i-arrow')}</button></div></aside>`;
+  }
+  function spotT(t,eye){
+    if(!t)return'';const inf=iTest(t),rel=C.TESTS.filter(x=>x!==t&&x.profile&&x.profile===t.profile).slice(0,3);
+    return `<aside class="mx-spot" style="--fc:${hue(inf,0)}" aria-label="${esc(eye)}"><span class="mx-sp-eye">${ico('i-star')}${eyeHTML(eye)}</span>
+      <a class="mx-sp-ill" href="${tHref(t)}" tabindex="-1" aria-hidden="true">${icIll(inf,{parallax:false})||icB(inf,'lg')}</a>
+      <div class="mx-sp-tx"><b>${esc(M.testName(t))}</b><span>${esc(M.sampleOf(t))} · Reports ${esc(t.tat||'24-48 hrs')}</span></div>
+      <div class="mx-sp-chips"><span>${ico('i-clock')}${M.fasting(t)?'Fasting required':'No fasting needed'}</span><span>${ico('i-home')}Home collection</span>${t.nabl==='Yes'?`<span>${ico('i-shield')}NABL scope</span>`:''}${t.profile?`<span>${ico('i-flask')}${esc(t.profile)}</span>`:''}</div>
+      ${rel.length?`<div class="mx-sp-rel"><small>Often booked with</small>${rel.map(x=>`<a href="${tHref(x)}" data-nav>${esc(M.testName(x))}</a>`).join('')}</div>`:''}
+      <div class="mx-sp-cta"><button type="button" class="mx-b2" data-act="opent" data-v="${esc(t.code||t.name)}" data-nav>View details</button><button type="button" class="mx-b1" data-act="book" data-name="${esc(fix(t.name))}" data-nav>Book now ${ico('i-arrow')}</button></div></aside>`;
+  }
+  const chipsP=()=>`<div class="mx-chips" role="group" aria-label="Quick filters"><span class="mx-chl">Quick filters</span>${M.filters.map(f=>`<button type="button" class="mx-chip${st.filter===f.k?' on':''}" data-f="${f.k}" aria-pressed="${st.filter===f.k}" data-nav>${esc(f.label)}<small>${f.n}</small></button>`).join('')}</div>`;
+  const chipsT=()=>`<div class="mx-chips" role="group" aria-label="Popular searches"><span class="mx-chl">Popular searches</span>${LAB_QUICK.map(q=>`<button type="button" class="mx-chip" data-q="${esc(q)}" data-nav>${esc(q)}</button>`).join('')}</div>`;
+  function frame(o){
+    return `<div class="mx-view${o.spot?'':' no-spot'}"><div class="mx-main"><div class="mx-phead"><span class="mx-ph-ic" style="--tc:${o.tc||'var(--accent)'}">${o.ic||ico('i-search')}</span><div class="mx-ph-t"><b>${o.title}</b><span>${o.sub}</span></div>${o.clear?`<button type="button" class="mx-clear" data-clear data-nav>${ico('i-x')}Clear</button>`:''}${o.href?`<a class="mx-viewall" href="${o.href}" data-nav>${o.all} ${ico('i-arrow')}</a>`:''}</div>${o.chips||''}<div class="mx-scroll">${o.body}</div></div>${o.spot||''}</div>`;
+  }
+  function view(){
+    if(st.q)return searchView();
+    if(st.seg==='chk'){
+      const f=st.filter&&M.filters.find(x=>x.k===st.filter),s=C.SECTIONS[st.cat],list=f?C.PKGS.filter(f.test):M.secPk[st.cat],top=M.pickPkg(list),inf=f?null:iSec(s);
+      const popular=M.isPop(top),where=f?f.label.toLowerCase():s.short,eye=(popular?'Most popular ':'Recommended ')+(f?'· '+f.label:'in '+s.short),href=f?url('pages/catalog.html'):url('pages/catalog.html?section='+s.id);
+      return frame({title:esc(f?f.label:s.title),sub:`${list.length} packages · ${esc(f?'Picked from every category':SEC_INTRO[s.id]||'Curated for '+where)}`,ic:inf?icG(inf):ico('i-users'),tc:hue(inf,st.cat),
+        href,all:f?'Browse catalog':`View all ${list.length}`,clear:!!f,chips:chipsP(),body:grid(list,'p',top,popular?'Popular':'Top pick',href)+(list.length<=3?strip('p',list):''),spot:spotP(top,eye)});
+    }
+    const x=C.DEPTS[st.cat],top=M.pickTest(x.tests),inf=iDept(x.name),href=url('pages/catalog.html?dept='+encodeURIComponent(x.name));
+    return frame({title:esc(x.name),sub:`${x.tests.length} ${x.tests.length===1?'test':'tests'} · ${esc(DEPT_INTRO[x.name]||'Individual lab tests with home sample collection.')}`,ic:inf?icG(inf):ico('i-flask'),tc:hue(inf,st.cat),
+      href,all:`View all ${x.tests.length}`,chips:chipsT(),body:grid(x.tests,'t',top,'Popular',href)+(x.tests.length<=3?strip('t',x.tests):''),spot:spotT(top,'Popular in '+x.name)});
+  }
+  function searchView(){
+    const q=st.q,r=M.search(q),total=r.pk.length+r.ts.length,qs=esc(q);
+    if(!total)return frame({title:`No matches for “${qs}”`,sub:'Try a test name, an organ or a condition — or pick a popular search below.',clear:true,href:url('pages/catalog.html'),all:'Browse catalog',chips:chipsT(),
+      body:strip('p',[],6)+strip('t',[],6),spot:st.seg==='chk'?spotP(M.popPkgs[0],'Most popular checkup'):spotT(M.popTests[0],'Most booked lab test')});
+    const g=(kind,list)=>list.length?`<h5 class="mx-gh">${kind==='p'?ico('i-shield')+'Health checkups':ico('i-droplet')+'Lab tests'}<small>${list.length}</small></h5><div class="mx-grid" data-kind="row" data-fixed>${list.slice(0,kind==='p'?12:24).map((x,k)=>kind==='p'?rowP(x,k,q):rowT(x,k,q)).join('')}</div>${list.length>(kind==='p'?12:24)?`<a class="mx-gmore" href="${url('pages/catalog.html')}" data-nav>+${list.length-(kind==='p'?12:24)} more in the full catalog ${ico('i-arrow')}</a>`:''}`:'';
+    const order=st.seg==='chk'?g('p',r.pk)+g('t',r.ts):g('t',r.ts)+g('p',r.pk);
+    const lead=st.seg==='chk'?(r.pk[0]?spotP(r.pk[0],'Top match'):spotT(r.ts[0],'Top match')):(r.ts[0]?spotT(r.ts[0],'Top match'):spotP(r.pk[0],'Top match'));
+    return frame({title:`${total} ${total===1?'match':'matches'} for “${qs}”`,sub:`${r.pk.length} health ${r.pk.length===1?'checkup':'checkups'} · ${r.ts.length} lab ${r.ts.length===1?'test':'tests'}`,clear:true,body:order,spot:lead});
+  }
+
+  /* ---- paint: crossfade the pane, keep its height fixed (no layout jump) ---- */
+  function masks(sc){if(!sc)return;const up=sc.scrollTop>2,dn=sc.scrollTop+sc.clientHeight<sc.scrollHeight-2;sc.classList.toggle('m-up',up);sc.classList.toggle('m-dn',dn)}
+  /* spotlight sheds extras (panel list, then chip rows) rather than scrolling its CTAs out of view */
+  function fit(v){
+    fitChips(v.querySelector('.mx-chips'),1);
+    const sp=v.querySelector('.mx-spot');
+    if(sp){const ch=sp.querySelector('.mx-sp-chips'),rel=sp.querySelector('.mx-sp-rel'),over=()=>sp.scrollHeight>sp.clientHeight+1;let n=getComputedStyle(sp).getPropertyValue('--lines').trim()|0||2;
+      if(ch)fitChips(ch,n);
+      if(rel){const it=[...rel.querySelectorAll('span')],em=rel.querySelector('em'),tot=+rel.dataset.total||it.length;rel.hidden=false;
+        for(let k=it.length;k>=0;k--){it.forEach((x,j)=>x.hidden=j>=k);if(em){em.hidden=tot<=k;em.textContent=`+${tot-k} more panels`}if(!k){rel.hidden=true;break}if(!over())break}}
+      while(ch&&n>1&&over())fitChips(ch,--n)}
+    masks(v.querySelector('.mx-scroll'));
+  }
+  function paint(anim){
+    const old=[...pane.children];
+    pane.insertAdjacentHTML('beforeend',view());
+    const v=pane.lastElementChild;fit(v);
+    if(st.q){pane.setAttribute('aria-label','Search results');pane.removeAttribute('aria-labelledby')}
+    else{pane.removeAttribute('aria-label');pane.setAttribute('aria-labelledby',st.filter?'mxSeg'+(st.seg==='chk'?'Chk':'Lab'):'mxc-'+st.cat)}
+    if(anim===false||reduce||!old.length){old.forEach(o=>o.remove());return}
+    v.classList.add('mx-in');old.forEach(o=>{o.classList.add('mx-out');o.setAttribute('aria-hidden','true');o.querySelectorAll('[data-nav]').forEach(x=>x.tabIndex=-1);setTimeout(()=>o.remove(),200)});
+  }
+  const cur=()=>{const v=pane.querySelectorAll('.mx-view:not(.mx-out)');return v[v.length-1]};
+  function select(i){if(i===st.cat&&!st.filter&&!st.q)return;st.cat=i;st.filter=null;if(st.q){st.q='';inp.value='';sx.hidden=true}syncRail();paint()}
+  function setQ(v,now){st.q=v.trim();sx.hidden=!inp.value;clearTimeout(qT);qT=setTimeout(()=>{syncRail();paint()},now?0:90)}
+  function setSeg(s){if(st.seg===s)return;st.seg=s;st.cat=0;st.filter=null;seg.dataset.on=s;seg.querySelectorAll('button').forEach(b=>{const on=b.dataset.seg===s;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});inp.placeholder=ph();paintRail();syncRail();paint()}
+
+  rail.addEventListener('mouseover',e=>{const b=e.target.closest('.mx-cat');if(!b||st.q)return;clearTimeout(intent);intent=setTimeout(()=>select(+b.dataset.i),70)});
+  rail.addEventListener('mouseleave',()=>clearTimeout(intent));
+  rail.addEventListener('click',e=>{const b=e.target.closest('.mx-cat');if(b){clearTimeout(intent);select(+b.dataset.i)}});
+  rail.addEventListener('focusin',e=>{const b=e.target.closest('.mx-cat');if(b&&!st.q)select(+b.dataset.i)});
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(b.dataset.seg)});
+  inp.addEventListener('input',()=>setQ(inp.value));
+  sx.addEventListener('click',()=>{inp.value='';setQ('',true);inp.focus()});
+  pane.addEventListener('click',e=>{
+    const f=e.target.closest('[data-f]'),q=e.target.closest('[data-q]'),c=e.target.closest('[data-clear]');
+    if(f){st.filter=st.filter===f.dataset.f?null:f.dataset.f;syncRail();paint();const nb=cur().querySelector(`[data-f="${f.dataset.f}"]`);if(nb&&e.detail===0)nb.focus();return}
+    if(q){inp.value=q.dataset.q;setQ(inp.value,true);return}
+    if(c){if(st.q){inp.value='';setQ('',true);inp.focus()}else{st.filter=null;syncRail();paint();const b=rail.querySelector('.mx-cat.on');if(b)b.focus()}}
+  });
+  box.addEventListener('scroll',e=>{const t=e.target;if(t.classList&&(t.classList.contains('mx-scroll')||t===rail))masks(t)},true);
+  /* leaving for a page, popup or booking form hides the menu until the pointer re-enters the trigger */
+  box.addEventListener('click',e=>{if(!e.target.closest('a[href],[data-act]'))return;shut(false);if(e.detail&&d.activeElement&&d.activeElement.blur)d.activeElement.blur()});
+  addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const v=cur();if(v)fit(v)},150)},{passive:true});
+
+  /* ---- keyboard: arrows walk the rail and the pane (spatially), Enter opens, Esc clears search / closes ---- */
+  const vis=el=>el&&!el.hidden&&el.offsetParent!==null;
+  function spatial(list,from,dir){const r=from.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;
+    list.forEach(el=>{if(el===from)return;const b=el.getBoundingClientRect(),dx=b.left+b.width/2-cx,dy=b.top+b.height/2-cy,v=dir==='up'||dir==='down';
+      if(!(dir==='down'?dy>6:dir==='up'?dy<-6:dir==='right'?dx>6:dx<-6))return;const s=(v?Math.abs(dy):Math.abs(dx))+(v?Math.abs(dx):Math.abs(dy))*2;if(s<bd){bd=s;best=el}});return best}
+  const firstNav=()=>{const v=cur();return v&&[...v.querySelectorAll('.mx-scroll [data-nav]')].find(vis)};
+  const railOn=()=>rail.querySelector(`.mx-cat[data-i="${st.cat}"]`);
+  box.addEventListener('keydown',e=>{
+    const k=e.key,t=e.target;
+    if(k==='Escape'){e.preventDefault();e.stopPropagation();if(t===inp&&inp.value){inp.value='';setQ('',true);return}shut(true);return}
+    const dir={ArrowDown:'down',ArrowUp:'up',ArrowLeft:'left',ArrowRight:'right'}[k];
+    if(t.closest('.mx-seg')){if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();const b=seg.querySelector(`[data-seg="${st.seg==='chk'?'lab':'chk'}"]`);setSeg(b.dataset.seg);b.focus()}else if(k==='ArrowDown'){e.preventDefault();const b=railOn();if(b)b.focus()}return}
+    if(t===inp){if(k==='ArrowDown'){e.preventDefault();const f=firstNav();if(f)f.focus()}else if(k==='Enter'){e.preventDefault();const f=firstNav();if(f&&st.q)f.click()}return}
+    if(t.closest('.mx-rail')){
+      const bs=[...rail.querySelectorAll('.mx-cat')],i=bs.indexOf(t.closest('.mx-cat'));let n=-1;
+      if(k==='ArrowDown')n=Math.min(bs.length-1,i+1);else if(k==='ArrowUp')n=i-1;else if(k==='Home')n=0;else if(k==='End')n=bs.length-1;
+      else if(k==='ArrowRight'){e.preventDefault();const f=firstNav();if(f)f.focus();return}
+      if(k==='ArrowUp'&&i===0){e.preventDefault();inp.focus();return}
+      if(n>=0){e.preventDefault();bs[n].focus()}return}
+    if(t.closest('.mx-pane')&&(dir||k==='Home'||k==='End')){
+      const v=cur();if(!v)return;const list=[...v.querySelectorAll('[data-nav]')].filter(vis);e.preventDefault();
+      if(k==='Home'||k==='End'){(k==='Home'?list[0]:list[list.length-1]).focus();return}
+      const nx=spatial(list,t,dir);if(nx){nx.focus();return}
+      if(dir==='left'){const b=st.q?inp:railOn();if(b)b.focus()}else if(dir==='up')inp.focus();
+    }
+  });
+  /* open / close state for the hover + focus-within disclosure */
+  function sync(){if(trig)trig.setAttribute('aria-expanded',!item.classList.contains('mx-shut')&&(item.matches(':hover')||item.matches(':focus-within')))}
+  function shut(ret){item.classList.add('mx-shut');left=false;clearTimeout(intent);if(ret&&trig)trig.focus();sync()}
+  function unshut(){item.classList.remove('mx-shut');sync()}
+  if(item&&trig){
+    trig.removeAttribute('aria-haspopup');trig.setAttribute('aria-expanded','false');trig.setAttribute('aria-controls','megaCk');
+    item.addEventListener('pointerenter',()=>{if(left&&item.classList.contains('mx-shut'))unshut();left=false;sync()});
+    item.addEventListener('pointerleave',()=>{left=true;setTimeout(sync,0)});
+    item.addEventListener('focusin',()=>setTimeout(sync,0));item.addEventListener('focusout',()=>setTimeout(sync,0));
+    trig.addEventListener('click',unshut);
+    trig.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='Enter'||e.key===' '){e.preventDefault();unshut();
+      const into=n=>{const b=railOn();if(!b)return;b.focus();if(d.activeElement!==b&&n)setTimeout(()=>into(n-1),60)};requestAnimationFrame(()=>into(3))}});
+  }
+  paintRail();paint(false);
+}
+
+/* ═══ MOBILE DOUBLE-NAV: sticky search · segment → category → featured pick + items ═══ */
+function buildMobileNav(C){
+  const box=$('mmBrowse');if(!box)return;const M=menuModel(C);let seg='chk',qT;
+  const cats=()=>seg==='chk'?C.SECTIONS.map((s,i)=>({label:s.short,count:M.secPk[i].length,i,inf:iSec(s),intro:SEC_INTRO[s.id]})):C.DEPTS.map((x,i)=>({label:x.name,count:x.tests.length,i,inf:iDept(x.name),intro:DEPT_INTRO[x.name]}));
+  const hue=(inf,i)=>inf&&BI?BI.hex(inf):TAB_COLORS[i%TAB_COLORS.length];
+  const pIt=(p,q,hl)=>{const h=(hl||M.hl)(p).slice(0,3),hn=q&&M.hint(p,q);return{href:url('pages/catalog.html?pkg='+p.num),name:M.mark(p.name,q),sub:esc(testsLabel(p))+(hn?' · '+M.mark(hn,q):h.length?' · '+esc(h.join(' · ')):''),inf:iPkg(p)}};
+  const tIt=(t,q)=>({href:url('pages/catalog.html?test='+encodeURIComponent(t.code||t.name)),name:M.mark(M.testName(t),q),sub:esc(M.sampleOf(t))+' · '+esc(t.tat||'24-48 hrs'),inf:iTest(t)});
+  const row=it=>`<a class="mmb-item" href="${it.href}">${it.inf?icB(it.inf,'sm'):`<span class="mi-ic">${ico('i-shield')}</span>`}<span class="mi-t"><b>${it.name}</b><span>${it.sub}</span></span>${ico('i-arrow','mi-ar')}</a>`;
+  function feat(x,kind,eye){
+    if(!x)return'';const inf=kind==='p'?iPkg(x):iTest(x);
+    const chips=kind==='p'?areasOf(x).slice(0,4).map(a=>`<span>${icG(iArea(a),{tint:true})}${esc(a)}</span>`).join(''):`<span>${ico('i-clock')}${M.fasting(x)?'Fasting required':'No fasting'}</span><span>${ico('i-home')}Home collection</span>`;
+    return `<div class="mmb-feat" style="--fc:${hue(inf,0)}"><div class="mmf-hd">${icB(inf,'md')}<span class="mmf-t"><small>${ico('i-star')}${esc(eye)}</small><b>${esc(kind==='p'?x.name:M.testName(x))}</b><em>${kind==='p'?esc(testsLabel(x))+' · '+(x.components||[]).length+' panels':esc(M.sampleOf(x))+' · Reports '+esc(x.tat||'24-48 hrs')}</em></span></div><div class="mmf-chips">${chips}</div>
+      <div class="mmf-cta"><button type="button" class="mmf-b2" data-act="${kind==='p'?'openp':'opent'}" data-v="${esc(kind==='p'?x.num:(x.code||x.name))}">View details</button><button type="button" class="mmf-b1" data-act="book" data-name="${esc(kind==='p'?x.name:fix(x.name))}">Book now ${ico('i-arrow')}</button></div></div>`;
+  }
+  box.innerHTML=`<div class="mmb-search">${ico('i-search')}<input type="search" id="mmbQ" placeholder="Search checkups &amp; ${C.TESTS.length} tests" aria-label="Search checkups and lab tests" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="mmb-sx" aria-label="Clear search" hidden>${ico('i-x')}</button></div>
+    <div class="mmb-seg" id="mmbSeg"><button type="button" data-seg="chk" class="on" aria-pressed="true">${ico('i-shield')}Health Checkups</button><button type="button" data-seg="lab" aria-pressed="false">${ico('i-droplet')}Lab Tests</button></div>
+    <div class="mmb-track"><div class="mmb-cats" id="mmbCats"></div><div class="mmb-p2" id="mmbP2" hidden></div><div class="mmb-res" id="mmbRes" hidden></div></div>`;
+  const catsEl=$('mmbCats'),p2=$('mmbP2'),res=$('mmbRes'),q=$('mmbQ'),sxb=box.querySelector('.mmb-sx'),segEl=$('mmbSeg'),sc=()=>box.closest('.mm-scroll');
+  const top=()=>{const s=sc();if(s){const y=box.offsetTop-12;if(s.scrollTop>y)s.scrollTop=y}};
+  function paintCats(){catsEl.innerHTML=cats().map(c=>`<button type="button" class="mmb-cat" data-i="${c.i}" style="--tc:${hue(c.inf,c.i)}"><span class="mmc-ic">${c.inf?icG(c.inf):ico(MX_ICONS[c.i%MX_ICONS.length])}</span><span class="mmc-n"><span>${esc(c.label)}</span><span class="mmc-c">${c.count} ${seg==='chk'?(c.count===1?'package':'packages'):(c.count===1?'test':'tests')}</span></span>${ico('i-arrow','mmc-chev')}</button>`).join('');catsEl.querySelectorAll('.mmb-cat').forEach(b=>b.addEventListener('click',()=>openL2(+b.dataset.i)))}
+  function backL1(){p2.hidden=true;catsEl.classList.remove('hide');top()}
+  function openL2(i){
+    let title,intro,all,href,items,ft,more=0;
+    if(seg==='chk'){const s=C.SECTIONS[i],l=M.secPk[i],tp=M.pickPkg(l);title=s.short;intro=SEC_INTRO[s.id]||'';all=l.length;href=url('pages/catalog.html?section='+s.id);ft=feat(tp,'p',(M.isPop(tp)?'Most popular':'Recommended')+' in '+s.short);
+      const freq={};l.forEach(p=>M.hl(p).forEach(a=>{freq[a]=(freq[a]||0)+1}));const hl=p=>M.hl(p).map((a,j)=>[a,freq[a]*100+j]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+      items=l.map(p=>row(pIt(p,'',hl)))}
+    else{const x=C.DEPTS[i],tp=M.pickTest(x.tests),l=x.tests.slice(0,30);title=x.name;intro=DEPT_INTRO[x.name]||'';all=x.tests.length;href=url('pages/catalog.html?dept='+encodeURIComponent(x.name));ft=feat(tp,'t','Popular in '+x.name);items=l.map(t=>row(tIt(t)));more=x.tests.length-l.length}
+    p2.innerHTML=`<button class="mmb-back" type="button">${ico('i-arrow')}All ${seg==='chk'?'categories':'departments'}</button><div class="mmb-l2h"><div><b>${esc(title)}</b>${intro?`<p>${esc(intro)}</p>`:''}</div><a href="${href}">View all ${all} →</a></div>${ft}<div class="mmb-items">${items.join('')}${more>0?`<a class="mmb-more" href="${href}">${ico('i-plus')}${more} more tests — view the full list</a>`:''}</div>`;
+    catsEl.classList.add('hide');p2.hidden=false;p2.querySelector('.mmb-back').addEventListener('click',backL1);top();
+  }
+  function paintRes(){
+    const v=q.value.trim();sxb.hidden=!q.value;
+    if(!v){res.hidden=true;segEl.hidden=false;catsEl.parentNode.classList.remove('searching');return}
+    const r=M.search(v),g=(kind,list)=>list.length?`<h5 class="mmb-gh">${kind==='p'?'Health checkups':'Lab tests'}<small>${list.length}</small></h5><div class="mmb-items">${list.slice(0,kind==='p'?10:20).map(x=>row(kind==='p'?pIt(x,v):tIt(x,v))).join('')}</div>`:'';
+    res.innerHTML=r.pk.length||r.ts.length?(seg==='chk'?g('p',r.pk)+g('t',r.ts):g('t',r.ts)+g('p',r.pk))+`<a class="mmb-more" href="${url('pages/catalog.html')}">${ico('i-scan')}Browse the full catalog</a>`
+      :`<div class="mmb-empty"><b>No matches for “${esc(v)}”</b><span>Try a test name, organ or condition:</span><div class="mmb-qk">${LAB_QUICK.map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+    res.hidden=false;segEl.hidden=true;catsEl.parentNode.classList.add('searching');
+  }
+  q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(paintRes,90)});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();q.blur()}});
+  sxb.addEventListener('click',()=>{q.value='';paintRes();q.focus()});
+  res.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){q.value=b.dataset.q;paintRes()}});
+  segEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{seg=b.dataset.seg;segEl.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});backL1();paintCats()}));
+  box._reset=()=>{if(q.value){q.value='';paintRes()}backL1()};paintCats();
 }
 
 /* ═══ CART ═══ */
@@ -273,7 +530,8 @@ const Cart={
   render(){
     const n=this.items.length,b=$('cartBadge');if(b){b.textContent=n;b.classList.toggle('on',n>0)}
     const box=$('cartItems');if(!box)return;
-    box.innerHTML=n?this.items.map(i=>`<div class="cart-item"><div class="ci-tx"><b>${esc(i.name)}</b><span>${esc(i.sub||'')}</span><br><button class="cart-rm" type="button" data-k="${esc(i.key)}">Remove</button></div><div class="ci-pr">${inr(i.price)}</div></div>`).join(''):'<div class="cart-empty">Your cart is empty.<br>Add a checkup or test to get started.</div>';
+    const inf=i=>!CAT?null:i.type==='package'?iPkg(CAT.pkg(String(i.key).slice(1))):iTest(CAT.test(String(i.key).slice(1)));
+    box.innerHTML=n?this.items.map(i=>`<div class="cart-item">${icB(inf(i),'sm')}<div class="ci-tx"><b>${esc(i.name)}</b><span>${esc(i.sub||'')}</span><br><button class="cart-rm" type="button" data-k="${esc(i.key)}">Remove</button></div><div class="ci-pr">${inr(i.price)}</div></div>`).join(''):'<div class="cart-empty">Your cart is empty.<br>Add a checkup or test to get started.</div>';
     box.querySelectorAll('.cart-rm').forEach(x=>x.addEventListener('click',()=>this.remove(x.dataset.k)));
     $('cartCo').disabled=!n;
     $('cartTot').innerHTML=inr(this.total())+(this.saved()>0?` <span class="sv">You save ${inr(this.saved())}</span>`:'');
@@ -293,8 +551,81 @@ function addPkg(num){const p=CAT&&CAT.pkg(num);if(!p)return;Cart.add(itemP(p))}
 function addTest(code){const t=CAT&&CAT.test(code);if(!t)return;Cart.add(itemT(t))}
 function bookNow(kind,v){catalog().then(C=>{const x=kind==='t'?C.test(v):C.pkg(v);if(!x)return;Cart.put([kind==='t'?itemT(x):itemP(x)]);location.href=url('pages/checkout.html')})}
 
+/* ═══ LEADS — every form posts through postLead() to leads-api (endpoint set in assets/leads-config.js) ═══ */
+const LEAD_CV='2026-12-v1',LEAD_FT='bio_ft',LEAD_ATTR=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid'];
+(function(){try{
+  if(sessionStorage.getItem(LEAD_FT))return;
+  const q=new URLSearchParams(location.search),o={};
+  LEAD_ATTR.forEach(k=>{const v=q.get(k);if(v)o[k]=v.slice(0,255)});
+  const r=d.referrer;if(/^https?:/i.test(r)&&new URL(r).origin!==location.origin)o.referrer=r.slice(0,500);
+  sessionStorage.setItem(LEAD_FT,JSON.stringify(o));
+}catch(e){}})();
+/* Cloudflare Turnstile — only when leads-config.js sets turnstileSiteKey: script loads on first use, one widget per form */
+const TS_KEY=window.BIO_TURNSTILE_SITE_KEY||'';let tsLib=null;
+function tsLoad(){return tsLib||(tsLib=new Promise((ok,no)=>{window.bioTsOnload=()=>ok(window.turnstile);const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=bioTsOnload';s.async=true;s.onerror=()=>{tsLib=null;no(new Error('turnstile'))};d.head.appendChild(s)}))}
+function tsInit(f){
+  if(!TS_KEY||!f)return Promise.resolve();
+  return f._ts||(f._ts=tsLoad().then(ts=>{const box=d.createElement('div'),b=f.querySelector('[type=submit]');box.className='lead-ts';if(b)b.before(box);else f.appendChild(box);
+    f._tsId=ts.render(box,{sitekey:TS_KEY,action:'lead',appearance:'interaction-only',size:'flexible',callback:t=>{f._tsTok=t},'expired-callback':()=>{f._tsTok=''},'error-callback':()=>{f._tsTok=''}})},()=>{f._ts=null}));
+}
+/* waits up to 10 s for the widget's token; without one the lead is still sent (the API decides whether it is required) */
+function tsToken(f){
+  if(!TS_KEY||!f)return Promise.resolve('');
+  return tsInit(f).then(()=>f._tsId==null?'':new Promise(res=>{const t0=Date.now();(function w(){if(f._tsTok||Date.now()-t0>10000)res(f._tsTok||'');else setTimeout(w,150)})()}));
+}
+function tsReset(f){if(f&&f._tsId!=null&&window.turnstile){f._tsTok='';try{turnstile.reset(f._tsId)}catch(e){}}}
+function postLead(payload,form){
+  const ep=window.BIO_LEADS_ENDPOINT;
+  /* published before the API is switched on (leads-config.js enabled:false): behave like the old static forms */
+  if(!ep&&window.BIO_LEADS_ENABLED===false){
+    if(window.BIO_LEADS_DEMO)try{const k=NS+'biocity_demo_leads',a=JSON.parse(localStorage.getItem(k)||'[]');a.unshift(Object.assign({at:new Date().toISOString()},payload));localStorage.setItem(k,JSON.stringify(a.slice(0,20)))}catch(e){}
+    return Promise.resolve({ok:true,inert:true});
+  }
+  if(!ep||!window.fetch)return Promise.resolve({ok:false,error:'config'});
+  let ft={};try{ft=JSON.parse(sessionStorage.getItem(LEAD_FT)||'{}')}catch(e){}
+  const body=Object.assign({},ft,{page_url:location.href.split('#')[0].slice(0,500),consent_version:LEAD_CV},payload);
+  return tsToken(form).then(tok=>{
+    if(tok)body.turnstile=tok;
+    const ac=window.AbortController?new AbortController():null,tm=setTimeout(()=>{if(ac)ac.abort()},15000);
+    /* text/plain keeps this a "simple" CORS request (no preflight); lead.php decodes the JSON body either way */
+    return fetch(ep,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),signal:ac?ac.signal:undefined})
+      .then(r=>r.json().then(j=>j&&typeof j==='object'?j:{},()=>({error:'http'})))
+      .catch(()=>({error:'network'}))
+      .then(j=>{clearTimeout(tm);tsReset(form);return j.ok===true?j:Object.assign({},j,{ok:false})});
+  });
+}
+window.postLead=postLead;
+function leadData(f){const o={};new FormData(f).forEach((v,k)=>{if(typeof v==='string')o[k]=v.trim()});return o}
+function leadBusy(b,on,label){if(!b)return;if(on){b._t=b.innerHTML;b.disabled=true;b.setAttribute('aria-busy','true');if(label!==false)b.textContent='Sending…'}else{b.disabled=false;b.removeAttribute('aria-busy');if(b._t!=null)b.innerHTML=b._t}}
+const LEAD_MSG={phone:'Please enter a valid 10-digit mobile number.',name:'Please enter your name (letters only).',email:'Please enter a valid email address.',consent_contact:'Please tick the consent box so we can contact you.'};
+function leadErr(f,res){
+  let box=f._err;
+  if(!box||!box.isConnected){box=d.createElement('div');box.className='lead-err';box.setAttribute('role','alert');f._err=box;if(f.dataset.errAfter)f.after(box);else f.appendChild(box)}
+  const fields=res&&res.fields||{},k=Object.keys(fields).find(x=>LEAD_MSG[x]);
+  const msg=res&&res.error==='validation'&&k?LEAD_MSG[k]
+    :res&&res.error==='rate_limited'?'Too many requests from this device. Please call or WhatsApp us and we\u2019ll help right away:'
+    :res&&res.error==='captcha'?'Please complete the quick security check above and try again, or reach us directly:'
+    :'Sorry, we couldn\u2019t send this just now. Your details are still here \u2014 please try again, or reach us directly:';
+  box.innerHTML=`<span>${esc(msg)}</span><span class="lead-alt"><a href="tel:+918860606141">${ico('i-phone')}Call +91 8860-606-141</a><a href="https://wa.me/918860606141?text=${encodeURIComponent('Hi, I want to book a health checkup')}" target="_blank" rel="noopener">${ico('i-wa')}WhatsApp us</a></span>`;
+  box.hidden=false;
+  const bad=Object.keys(fields).map(n=>f.querySelector(`[name="${n}"]`)).filter(Boolean);
+  bad.forEach(x=>x.setAttribute('aria-invalid','true'));if(bad[0])bad[0].focus();
+}
+function leadErrClear(f){if(f._err)f._err.hidden=true;f.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'))}
+/* name attributes, honeypot ("website" — lead.php drops anything that fills it) and the consent notice */
+function leadPrep(f,o){
+  if(!f||f.dataset.leadReady)return;f.dataset.leadReady='1';
+  if(TS_KEY)f.addEventListener('focusin',()=>tsInit(f),{once:true});
+  Object.entries(o.names||{}).forEach(([sel,n])=>{const x=f.querySelector(sel);if(x&&!x.name)x.name=n});
+  f.insertAdjacentHTML('beforeend','<div class="lead-hp" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>');
+  const priv=`<a href="${url('pages/privacy.html')}" target="_blank" rel="noopener">Privacy Policy</a>`,b=f.querySelector('[type=submit]');
+  if(o.consent==='contact'&&b)b.insertAdjacentHTML('beforebegin',`<label class="lead-cs"><input type="checkbox" name="consent_contact" value="1" required><span>I agree that Biocity Healthcare may call, WhatsApp or email me about this request. My details are used only for this and handled as per the ${priv}.</span></label>`);
+  if(o.consent==='call'&&b)b.insertAdjacentHTML('beforebegin',`<label class="cbar-cs"><input type="checkbox" name="consent_contact" value="1" required><span>OK to call me · <a href="${url('pages/privacy.html')}" target="_blank" rel="noopener">Privacy</a></span></label>`);
+  if(o.consent==='marketing'){f.dataset.errAfter='1';f.insertAdjacentHTML('afterend',`<label class="lead-cs lead-cs-nl"><input type="checkbox" name="consent_marketing" value="1"><span>Also send me offers &amp; screening reminders (optional). Unsubscribe anytime \u00b7 ${priv}</span></label>`);f._mk=f.nextElementSibling}
+}
+
 /* ═══ BOOKING MODAL ═══ */
-let modReturn=null;
+let modReturn=null,modCart=false;
 function fillModalOptions(C){
   const s=$('modPkg');if(!s)return;
   const keep=['Custom / Prescription'];
@@ -304,14 +635,14 @@ function fillModalOptions(C){
 function showModalSummary(p){
   const box=$('modPkgInfo');if(!box)return;
   if(!p){box.hidden=true;return}
-  $('modPkgName').textContent=p.name;$('modPkgPrice').textContent=inr(p.offer_price);
-  const ul=$('modTests');ul.innerHTML=(p.components||[]).slice(0,6).map(c=>`<li>${ico('i-check')}<span>${esc(compName(c))}${c.params?' — '+c.params+' params':''}</span></li>`).join('')+((p.components||[]).length>6?`<li>${ico('i-check')}<span>+${p.components.length-6} more panels</span></li>`:'');
+  $('modPkgName').innerHTML=icB(iPkg(p),'sm')+'<span>'+esc(p.name)+'</span>';$('modPkgPrice').textContent=inr(p.offer_price);
+  const ul=$('modTests');ul.innerHTML=(p.components||[]).slice(0,6).map(c=>`<li>${icG(iPanel(c),{tint:true})||ico('i-check')}<span>${esc(compName(c))}${c.params?' — '+c.params+' params':''}</span></li>`).join('')+((p.components||[]).length>6?`<li>${ico('i-check')}<span>+${p.components.length-6} more panels</span></li>`:'');
   const bl=$('modBlog');if(bl)bl.setAttribute('href',url('pages/catalog.html?pkg='+p.num));
   box.hidden=false;
 }
 function openModal(name){
   const m=$('modal');if(!m)return;
-  modReturn=d.activeElement;m.classList.add('on');lock('modal',true);
+  modReturn=d.activeElement;modCart=false;m.classList.add('on');lock('modal',true);
   const s=$('modPkg');let p=null;
   if(name&&CAT){p=CAT.PKGS.find(x=>x.name===name)||CAT.PKGS.find(x=>x.name.toLowerCase().startsWith(String(name).toLowerCase()));}
   if(s){
@@ -326,7 +657,41 @@ function openModal(name){
 function closeModal(){const m=$('modal');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');lock('modal',false);if(modReturn&&modReturn.focus)modReturn.focus()}
 window.openModal=openModal;window.closeModal=closeModal;
 window.onModPkgChange=function(){const s=$('modPkg');if(!s||!CAT)return;const v=s.value;showModalSummary(v&&v[0]==='p'?CAT.pkg(v.slice(1)):null)};
-window.submitForm=function(e){e.preventDefault();const b=$('mGoBtn');if(!b)return;const t=b.textContent;b.textContent='Confirmed! ✓';b.style.background='var(--accentH)';if(window.gtag)gtag('event','generate_lead');setTimeout(()=>{closeModal();b.textContent=t;b.style.background='';e.target.reset();showModalSummary(null)},2400)};
+/* Booking modal (every page, cart checkout too) and the contact page form; success only after the API saved the lead */
+window.submitForm=function(e){
+  e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');if(!b||f._busy)return;
+  const inModal=!!f.closest('#modal'),kind=f.dataset.lead||(inModal?(modCart&&Cart.items.length?'cart':'booking'):'contact');
+  const p=Object.assign(leadData(f),{source_form:kind});
+  if(inModal){const s=$('modPkg');p.package=s&&s.value?s.options[s.selectedIndex].textContent.trim():'';
+    if(kind==='cart')p.cart=Cart.items.map(i=>({key:i.key,type:i.type,name:i.name,price:i.price}))}
+  leadErrClear(f);f._busy=1;leadBusy(b,true);
+  postLead(p,f).then(r=>{
+    f._busy=0;leadBusy(b,false);
+    if(!r.ok){leadErr(f,r);return}
+    const t=b.textContent;b.textContent=inModal?'Confirmed! ✓':'Message sent! ✓';b.style.background='var(--accentH)';
+    if(window.gtag)gtag('event','generate_lead',{form_type:kind});
+    if(kind==='cart'){Cart.items=[];Cart.save()}
+    setTimeout(()=>{if(inModal)closeModal();b.textContent=t;b.style.background='';f.reset();if(inModal)showModalSummary(null)},2400);
+  });
+};
+leadPrep(d.querySelector('#modal form'),{consent:'contact',names:{'#mName':'name','#mPhone':'phone','#mCity':'city','#modPkg':'package'}});
+d.querySelectorAll('form[data-lead="contact"]').forEach(f=>leadPrep(f,{consent:'contact'}));
+
+/* Newsletters (home bento + blog) — email only, marketing opt-in is optional */
+function newsSubmit(e,kind,done){
+  e.preventDefault();const f=e.target,b=f.querySelector('button');if(f._busy)return;
+  const mk=f._mk&&f._mk.querySelector('input'),p=Object.assign(leadData(f),{source_form:kind,consent_marketing:!!(mk&&mk.checked)});
+  leadErrClear(f);f._busy=1;leadBusy(b,true,false);
+  postLead(p,f).then(r=>{
+    f._busy=0;leadBusy(b,false);
+    if(!r.ok){leadErr(f,r);return}
+    if(window.gtag)gtag('event','newsletter_signup',{form_type:kind});
+    done(b);f.reset();if(mk)mk.checked=false;
+  });
+}
+window.subscribeNews=e=>newsSubmit(e,'newsletter_home',()=>{const n=$('newsNote');if(n){n.textContent='You\u2019re in! Watch your inbox for our next issue.';n.classList.add('ok')}});
+window.subNL=e=>newsSubmit(e,'newsletter_blog',b=>{b.textContent='Subscribed! ✓';b.style.background='var(--accentH)';setTimeout(()=>{b.textContent='Subscribe';b.style.background=''},2500)});
+d.querySelectorAll('.news-form,.nl-form').forEach(f=>leadPrep(f,{consent:'marketing',names:{'input[type=email]':'email'}}));
 (function(){const m=$('modal');if(!m)return;m.addEventListener('click',e=>{if(e.target===m)closeModal()});m.addEventListener('keydown',e=>{if(e.key==='Tab')trap(m.querySelector('.mod'),e)})})();
 
 /* ═══ PACKAGE / TEST POPUP (about · every parameter · prep · up-sell · cross-sell) ═══ */
@@ -373,11 +738,11 @@ function upsellFor(p){
   const sib=CAT.PKGS.filter(x=>x.section_id==p.section_id&&x.num!==p.num&&(!up||x.num!==up.num)&&!fresh.includes(x)&&!LADDER_TARGETED.test(x.name)).sort((a,b)=>Math.abs(a.offer_price-p.offer_price)-Math.abs(b.offer_price-p.offer_price));
   return{up,cross:fresh.concat(sib).slice(0,3)};
 }
-function xsCard(x,label){return `<div class="pkm-xs"><small>${label}</small><b>${esc(x.name)}</b><span>${esc(testsLabel(x))} · ${esc(x.section_short)}</span><div class="xs-row"><span class="xs-pr">${inr(x.offer_price)}</span><span class="xs-btns"><button type="button" data-act="openp" data-v="${x.num}">View</button><button type="button" class="add" data-act="addp" data-v="${x.num}">Add</button></span></div></div>`}
+function xsCard(x,label){return `<div class="pkm-xs"><div class="xs-hd">${icB(iPkg(x),'sm')}<small>${label}</small></div><b>${esc(x.name)}</b><span>${esc(testsLabel(x))} · ${esc(x.section_short)}</span><div class="xs-row"><span class="xs-pr">${inr(x.offer_price)}</span><span class="xs-btns"><button type="button" data-act="openp" data-v="${x.num}">View</button><button type="button" class="add" data-act="addp" data-v="${x.num}">Add</button></span></div></div>`}
 function recoHTML(p){
   const {up,cross}=upsellFor(p);let h='';
   if(up){const extra=paramCount(up)-paramCount(p),diff=up.offer_price-p.offer_price,newA=areasOf(up).filter(a=>!areasOf(p).includes(a));
-    h+=`<div class="pkm-up"><span class="u-ic">${ico('i-trend')}</span><span class="u-tx"><small>Upgrade &amp; check more</small><b>${esc(up.name)} — ${inr(up.offer_price)}</b><span>+${extra} more parameters${newA.length?' incl. '+esc(newA.slice(0,3).join(', ').toLowerCase()):''} for just ${inr(diff)} more.</span></span><button type="button" data-act="openp" data-v="${up.num}">See upgrade</button></div>`}
+    h+=`<div class="pkm-up">${BI?icB(iPkg(up),'md',{cls:'bi-inv'}):`<span class="u-ic">${ico('i-trend')}</span>`}<span class="u-tx"><small>Upgrade &amp; check more</small><b>${esc(up.name)} — ${inr(up.offer_price)}</b><span>+${extra} more parameters${newA.length?' incl. '+esc(newA.slice(0,3).join(', ').toLowerCase()):''} for just ${inr(diff)} more.</span></span><button type="button" data-act="openp" data-v="${up.num}">See upgrade</button></div>`}
   if(cross.length)h+=`<div class="pkm-sh" style="margin-top:6px"><h4>Frequently added together</h4><span>Complete your picture</span></div><div class="pkm-x-sell">${cross.map(x=>xsCard(x,areasOf(x).find(a=>!areasOf(p).includes(a))||x.section_short)).join('')}</div>`;
   return h;
 }
@@ -385,10 +750,10 @@ function pkgParts(p){
   const {off}=priceInfo(p.offer_price,p.num),pc=paramCount(p),ab=aboutParts(p),areas=areasOf(p),comps=p.components||[];
   const fasting=areas.some(a=>a==='Heart & lipids'||a==='Diabetes'),urine=areas.includes('Urine');
   const panels=comps.map((c,i)=>{const ps=paramsOf(c),n=c.params||ps.length||1,cut=8;
-    return `<div class="pkm-panel"><div class="pkm-ph"><span class="pkm-n">${i+1}</span><b>${esc(compName(c))}</b><em>${n} ${n===1?'test':'tests'}</em></div>${ps.length?`<ul class="pkm-pl">${ps.map((x,j)=>`<li${j>=cut?' class="x"':''}>${esc(x)}</li>`).join('')}</ul>${ps.length>cut?`<button type="button" class="pkm-more" data-act="more" data-label="+${ps.length-cut} more">+${ps.length-cut} more</button>`:''}`:''}</div>`}).join('');
+    return `<div class="pkm-panel"><div class="pkm-ph">${BI?icB(iPanel(c),'sm'):`<span class="pkm-n">${i+1}</span>`}<b>${esc(compName(c))}</b><em>${n} ${n===1?'test':'tests'}</em></div>${ps.length?`<ul class="pkm-pl">${ps.map((x,j)=>`<li${j>=cut?' class="x"':''}>${esc(x)}</li>`).join('')}</ul>${ps.length>cut?`<button type="button" class="pkm-more" data-act="more" data-label="+${ps.length-cut} more">+${ps.length-cut} more</button>`:''}`:''}</div>`}).join('');
   return{
     chips:`<div class="pkm-chips"><span class="pkm-chip">${ico('i-activity')}${esc(testsLabel(p))}</span><span class="pkm-chip">${ico('i-file')}${comps.length} panels</span><span class="pkm-chip">${ico('i-clock')}Reports in ${reportsWithin(p.offer_price)}</span><span class="pkm-chip">${ico('i-home')}Free home collection</span><span class="pkm-chip off">${off}% OFF</span></div>`,
-    about:ab.lead?`<div class="pkm-about"><p class="lead">${esc(ab.lead)}</p>${ab.more?`<p class="more" hidden>${esc(ab.more)}</p><button type="button" class="pkm-toggle" data-act="about" aria-expanded="false">Read full overview ${ico('i-chevron')}</button>`:''}${areas.length?`<div class="pkm-detects">${areas.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}</div>`:'',
+    about:ab.lead?`<div class="pkm-about"><p class="lead">${esc(ab.lead)}</p>${ab.more?`<p class="more" hidden>${esc(ab.more)}</p><button type="button" class="pkm-toggle" data-act="about" aria-expanded="false">Read full overview ${ico('i-chevron')}</button>`:''}${areas.length?`<div class="pkm-detects">${areas.map(a=>`<span>${icG(iArea(a),{tint:true})}${esc(a)}</span>`).join('')}</div>`:''}</div>`:'',
     panels:`<div class="pkm-sh"><h4>Tests included</h4><span>${comps.length} panels · ${pc} parameters</span></div><div class="pkm-grid">${panels||'<p class="pkm-pi">Full panel details are shared on booking.</p>'}</div>`,
     prep:`<div class="pkm-sh"><h4>Preparation &amp; collection</h4><span>NABL-accredited lab</span></div>
           <div class="pkm-prep">
@@ -404,7 +769,8 @@ const Pkg={
     catalog().then(C=>{
       const p=C.pkg(num);if(!p)return;
       const {was}=priceInfo(p.offer_price,p.num),x=pkgParts(p);
-      showPkm(`<div class="pkm-head"><span class="pkm-eye">${esc(p.section_title)}</span><h3 id="pkmTitle">${esc(p.name)}</h3>${x.chips}
+      const ill=icIll(iPkg(p),{parallax:false});
+      showPkm(`<div class="pkm-head${ill?' has-ill':''}">${ill?`<div class="pkm-hill">${ill}</div>`:''}<div class="pkm-htx"><span class="pkm-eye">${esc(p.section_title)}</span><h3 id="pkmTitle">${esc(p.name)}</h3></div>${x.chips}
         <button class="pkm-x" type="button" data-act="close" aria-label="Close details">${ico('i-x')}</button></div>
         <div class="pkm-body">${x.about}${x.panels}${x.prep}${recoHTML(p)}<a class="pkm-full" href="${url('pages/catalog.html?pkg='+p.num)}">Open full package page ${ico('i-arrow')}</a></div>
         <div class="pkm-foot"><div class="pkm-price"><small>Inclusive price</small><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
@@ -419,8 +785,9 @@ const Pkg={
       const prof=String(t.profile||'').toLowerCase(),kw=prof.split(/[\s/()]+/).filter(w=>w.length>3);
       const pk=C.PKGS.filter(p=>kw.length&&(p.components||[]).some(c=>kw.some(w=>compName(c).toLowerCase().includes(w)))).sort((a,b)=>a.offer_price-b.offer_price).slice(0,2);
       const rel=C.TESTS.filter(x=>x!==t&&x.profile&&x.profile===t.profile).slice(0,3);
-      const cross=pk.map(p=>xsCard(p,'Save with a package')).join('')+rel.map(x=>`<div class="pkm-xs"><small>${esc(x.profile)}</small><b>${esc(splitName(x)[0])}</b><span>${esc(x.sample||x.department||'')}</span><div class="xs-row"><span class="xs-pr">${inr(x.offer_price)}</span><span class="xs-btns"><button type="button" data-act="opent" data-v="${esc(x.code||x.name)}">View</button><button type="button" class="add" data-act="addt" data-v="${esc(x.code||x.name)}">Add</button></span></div></div>`).join('');
-      showPkm(`<div class="pkm-head"><span class="pkm-eye">${esc(t.department||'Lab test')}</span><h3 id="pkmTitle">${esc(name)}</h3>
+      const cross=pk.map(p=>xsCard(p,'Save with a package')).join('')+rel.map(x=>`<div class="pkm-xs"><div class="xs-hd">${icB(iTest(x),'sm')}<small>${esc(x.profile)}</small></div><b>${esc(splitName(x)[0])}</b><span>${esc(x.sample||x.department||'')}</span><div class="xs-row"><span class="xs-pr">${inr(x.offer_price)}</span><span class="xs-btns"><button type="button" data-act="opent" data-v="${esc(x.code||x.name)}">View</button><button type="button" class="add" data-act="addt" data-v="${esc(x.code||x.name)}">Add</button></span></div></div>`).join('');
+      const ill=icIll(iTest(t),{parallax:false});
+      showPkm(`<div class="pkm-head${ill?' has-ill':''}">${ill?`<div class="pkm-hill">${ill}</div>`:''}<div class="pkm-htx"><span class="pkm-eye">${esc(t.department||'Lab test')}</span><h3 id="pkmTitle">${esc(name)}</h3></div>
         <div class="pkm-chips"><span class="pkm-chip">${ico('i-flask')}${esc(t.sample||'Blood')}</span><span class="pkm-chip">${ico('i-clock')}Reports ${esc(t.tat||'24-48 hrs')}</span><span class="pkm-chip">${ico('i-home')}Free home collection</span>${pct?`<span class="pkm-chip off">${pct}% OFF</span>`:''}</div>
         <button class="pkm-x" type="button" data-act="close" aria-label="Close details">${ico('i-x')}</button></div>
         <div class="pkm-body">
@@ -447,9 +814,9 @@ Cart.listeners.push(syncAddButtons);
 /* ═══ CATALOG-DRIVEN PACKAGE GRIDS + PRICE SYNC (single source of truth: catalog.json) ═══ */
 function bpkHTML(p,i,star){
   const {was,off}=priceInfo(p.offer_price,p.num),comps=p.components||[],inC=Cart.has(keyP(p));
-  return `<article class="bpk${star?' star':''}"><div class="bpk-top"><span class="bpk-ic">${ico(SEC_ICONS[i%SEC_ICONS.length])}</span>${star?'<span class="bpk-badge">Popular</span>':`<span class="bpk-badge o">${off}% off</span>`}</div>
+  return `<article class="bpk${star?' star':''}"><div class="bpk-top">${BI?icB(iPkg(p),'md'):`<span class="bpk-ic">${ico(SEC_ICONS[i%SEC_ICONS.length])}</span>`}${star?'<span class="bpk-badge">Popular</span>':`<span class="bpk-badge o">${off}% off</span>`}</div>
     <h3>${esc(p.name)}</h3><div class="bpk-meta"><span>${ico('i-activity')}${esc(testsLabel(p))}</span><span>${ico('i-clock')}${reportsWithin(p.offer_price)}</span></div>
-    <ul class="bpk-li">${comps.slice(0,4).map(c=>`<li>${ico('i-check')}${esc(compName(c))}</li>`).join('')}${comps.length>4?`<li class="more">+${comps.length-4} more panels</li>`:''}</ul>
+    <ul class="bpk-li">${comps.slice(0,4).map(c=>`<li>${icG(iPanel(c),{tint:true})||ico('i-check')}${esc(compName(c))}</li>`).join('')}${comps.length>4?`<li class="more">+${comps.length-4} more panels</li>`:''}</ul>
     <div class="bpk-pr"><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span><span class="off">Save ${off}%</span></div>
     <div class="bpk-btns"><button type="button" class="v" data-open="${p.num}">View details</button><button type="button" class="b${inC?' in':''}" data-add="${p.num}">${inC?'✓ Added':'Add to cart'}</button></div></article>`;
 }
@@ -500,14 +867,14 @@ function bmiAdvice(host,bmi,young){
   catalog().then(C=>{
     const b=young?BMI_YOUNG:BMI_BANDS.find(x=>bmi<x.max),pos=Math.max(0,Math.min(100,(bmi-15)/25*100));
     const card=(num,tag,rec)=>{const p=C.pkg(num);if(!p)return'';const {was}=priceInfo(p.offer_price,p.num),n=b.tests.filter(t=>covers(p,t[3])).length;
-      return `<article class="bmx-card${rec?' is-rec':''}"><span class="bmx-tag">${tag}</span><b>${esc(p.name)}</b><span class="bmx-sub">${esc(testsLabel(p))} · covers ${n===b.tests.length?'all '+n:n+' of '+b.tests.length} key tests</span>
+      return `<article class="bmx-card${rec?' is-rec':''}"><div class="bmx-hd"><span class="bmx-tag">${tag}</span>${icB(iPkg(p),'md')}</div><b>${esc(p.name)}</b><span class="bmx-sub">${esc(testsLabel(p))} · covers ${n===b.tests.length?'all '+n:n+' of '+b.tests.length} key tests</span>
         <div class="bmx-pr"><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
         <div class="bmx-btns"><button type="button" class="v" data-act="openp" data-v="${p.num}">View details</button><button type="button" class="b" data-act="book" data-kind="p" data-v="${p.num}" data-name="${esc(p.name)}">Book now</button></div></article>`};
     host.innerHTML=`<div class="bmx" style="--bc:${b.col}">
       <div class="bmx-top"><div class="bmx-score"><small>Your BMI</small><b>${bmi.toFixed(1)}</b><span class="bmx-band">${esc(b.label)}</span></div>
         ${young?`<p class="bmx-young">${ico('i-help')}Adult ranges don't apply below 20 — a paediatric BMI-for-age chart does.</p>`:`<div class="bmx-meter" aria-hidden="true"><div class="bmx-bar"><i style="left:${pos}%"></i></div><div class="bmx-ticks"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span><span style="left:80%">35</span></div></div>`}</div>
       <p class="bmx-means">${esc(b.means)}</p>
-      <div class="bmx-cols"><div><h4 class="bmx-h">Worth checking</h4><ul class="bmx-tests">${b.tests.map(t=>`<li><span class="i">${ico(t[2])}</span><span><b>${esc(t[0])}</b><small>${esc(t[1])}</small></span></li>`).join('')}</ul></div>
+      <div class="bmx-cols"><div><h4 class="bmx-h">Worth checking</h4><ul class="bmx-tests">${b.tests.map(t=>`<li>${BI?icB(iArea(t[0]),'sm'):`<span class="i">${ico(t[2])}</span>`}<span><b>${esc(t[0])}</b><small>${esc(t[1])}</small></span></li>`).join('')}</ul></div>
         <div><h4 class="bmx-h">Suggested for you</h4><div class="bmx-pk">${card(b.rec,young?'Gentle basic checkup':'Best match',true)}${b.alt?card(b.alt,'Also consider',false):''}</div></div></div>
       <p class="bmx-note">${ico('i-shield')}Guidance only, not a diagnosis. BMI doesn't account for muscle, age or body build — please discuss your results with a doctor.</p></div>`;
     host.hidden=false;
@@ -517,14 +884,23 @@ function bmiAdvice(host,bmi,young){
 
 /* ═══ CALLBACK BAR — always present, no dismiss ═══ */
 (function(){
-  const bar=$('cbar');if(!bar)return;const inner=bar.querySelector('.cbar-in'),tpl=inner.innerHTML;
+  const bar=$('cbar');if(!bar)return;const inner=bar.querySelector('.cbar-in');
+  leadPrep($('cbarForm'),{consent:'call',names:{'input[type=tel]':'phone'}});
+  const tpl=inner.innerHTML;
   bar.addEventListener('submit',e=>{
-    if(!e.target.closest('#cbarForm'))return;e.preventDefault();
-    const inp=e.target.querySelector('input'),fld=e.target.querySelector('.cbar-fld'),v=(inp.value||'').replace(/\D/g,'');
+    const f=e.target;if(!f.closest('#cbarForm'))return;e.preventDefault();if(f._busy)return;
+    const inp=f.querySelector('input[type=tel]'),fld=f.querySelector('.cbar-fld'),cs=f.querySelector('[name=consent_contact]'),v=(inp.value||'').replace(/\D/g,'');
+    leadErrClear(f);fld.style.borderColor='';
     if(v.length<10){fld.style.borderColor='#ef4444';inp.focus();return}
-    inner.innerHTML=`<div class="cbar-ok">${ico('i-check')}Thank you! Our health advisor will call you within 5 minutes.</div>`;
-    if(window.gtag)gtag('event','callback_request');
-    setTimeout(()=>{inner.innerHTML=tpl},5000);
+    if(cs&&!cs.checked){leadErr(f,{error:'validation',fields:{consent_contact:'required'}});return}
+    const b=f.querySelector('[type=submit]');f._busy=1;leadBusy(b,true);
+    postLead(Object.assign(leadData(f),{source_form:'callback'}),f).then(r=>{
+      f._busy=0;leadBusy(b,false);
+      if(!r.ok){leadErr(f,r);return}
+      inner.innerHTML=`<div class="cbar-ok">${ico('i-check')}Thank you! Our health advisor will call you within 5 minutes.</div>`;
+      if(window.gtag)gtag('event','callback_request');
+      setTimeout(()=>{inner.innerHTML=tpl},5000);
+    });
   });
 })();
 
@@ -585,7 +961,7 @@ d.querySelectorAll('.sr').forEach(el=>io.observe(el));
 d.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href');if(id==='#'||id.length<2)return;const t=d.querySelector(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});closeMenu()});
 (function(){const g=$('cg');if(!g||matchMedia('(pointer:coarse)').matches)return;let raf=0;addEventListener('mousemove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.classList.add('on');raf=0})},{passive:true});d.addEventListener('mouseleave',()=>g.classList.remove('on'))})();
 (function(){if(matchMedia('(pointer:coarse)').matches)return;d.querySelectorAll('.tilt').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform='perspective(800px) rotateY('+x*5+'deg) rotateX('+-y*5+'deg) translateY(-6px)'},{passive:true});c.addEventListener('mouseleave',()=>{c.style.transform=''})})})();
-window.togFaq=function(btn){const it=btn.closest('.faq-item'),w=it.classList.contains('on');d.querySelectorAll('.faq-item').forEach(i=>{i.classList.remove('on');const a=i.querySelector('.faq-a');if(a)a.style.maxHeight=null});if(!w){it.classList.add('on');const a=it.querySelector('.faq-a');a.style.maxHeight=a.scrollHeight+'px'}};
+window.togFaq=function(btn){const it=btn.closest('.faq-item'),w=it.classList.contains('on');d.querySelectorAll('.faq-item').forEach(i=>{i.classList.remove('on');const a=i.querySelector('.faq-a'),q=i.querySelector('.faq-q');if(a)a.style.maxHeight=null;if(q&&q.hasAttribute('aria-expanded'))q.setAttribute('aria-expanded','false')});if(!w){it.classList.add('on');const a=it.querySelector('.faq-a');a.style.maxHeight=a.scrollHeight+'px';if(btn.hasAttribute('aria-expanded'))btn.setAttribute('aria-expanded','true')}};
 
 /* ═══ INNER-PAGE PHOTO COVERFLOW (.deck-wrap) ═══ */
 d.querySelectorAll('.deck-wrap').forEach(root=>{
@@ -605,7 +981,7 @@ d.querySelectorAll('.deck-wrap').forEach(root=>{
 });
 
 /* ═══ BOOT ═══ */
-window.BIO={ROOT,NS,url,inr,esc,fix,catalog,Cart,Pkg,toast,openModal,closeModal,lock,trap,itemFor,bookNow,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,ico,splitName,bpk:bpkHTML,bmiAdvice};
+window.BIO={ROOT,NS,url,inr,esc,fix,catalog,Cart,Pkg,toast,openModal,closeModal,lock,trap,itemFor,bookNow,priceInfo,reportsWithin,paramCount,paramsOf,compName,testsLabel,areasOf,ico,splitName,bpk:bpkHTML,bmiAdvice,icB,icG,icIll,iPkg,iPanel,iTest,iSec,iDept,iArea};
 Cart.render();
 catalog().then(C=>{buildMega(C);buildMobileNav(C);fillModalOptions(C);renderGrids(C);syncPrices(C);Cart.render();d.dispatchEvent(new CustomEvent('bio:catalog',{detail:C}))}).catch(()=>{const m=$('megaCk');if(m)m.querySelector('.mx-panel')&&(m.querySelector('.mx-panel').textContent='Catalog unavailable — please refresh.')});
 })();
