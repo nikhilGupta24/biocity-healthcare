@@ -1,0 +1,77 @@
+name: Build demo site for Hostinger
+
+# Publishes the static site (no APIs, docs or repo tooling) as a single commit on the orphan branch
+# `hostinger-demo`. Hostinger's Git deploy pulls that branch into public_html/demo, which serves
+# https://demo.biocityhealthcare.com. Set the repo secret HOSTINGER_DEMO_WEBHOOK to the auto-deployment
+# webhook URL from hPanel → Advanced → Git to redeploy on every build; without it, click Deploy in hPanel.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hostinger-demo
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: hostinger-demo
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: src
+
+      - name: Assemble site
+        run: |
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='.codegraph' --exclude='.gitignore' --exclude='.nojekyll' \
+            --exclude='.env*' --exclude='docs' --exclude='supabase' --exclude='scripts' --exclude='/deploy' \
+            --exclude='/deploy-demo' --exclude='leads-api' --exclude='account-api' --exclude='node_modules' \
+            --exclude='*.md' --exclude='*.code-workspace' --exclude='/package*.json' \
+            src/ build/
+          cp src/deploy-demo/.htaccess build/.htaccess
+          cp src/deploy-demo/404.html build/404.html
+          printf '# Demo site: keep out of search engines.\nUser-agent: *\nDisallow: /\n' > build/robots.txt
+          sha=$(git -C src rev-parse --short HEAD)
+          find build -name '*.html' -exec sed -i -E \
+            -e 's|<meta name="robots" content="[^"]*">|<meta name="robots" content="noindex, nofollow">|' \
+            -e "s#((href|src)=\"[./]*assets/[^\"?]+\.(css|js))\"#\1?v=$sha\"#g" {} +
+
+      - name: Check nothing private is published
+        working-directory: build
+        run: |
+          bad=$(find . \( -path ./.htaccess -prune \) -o \( -name '.*' -o -name '*.md' -o -name '*.php' \
+            -o -name '*.sql' -o -name '*.sh' -o -name '*.yml' -o -name 'leads-api' -o -name 'account-api' \
+            -o -name 'supabase' -o -name 'docs' -o -name 'scripts' -o -name 'deploy*' \) -print | grep -v '^\.$' || true)
+          if [ -n "$bad" ]; then echo "::error::Private files in build:"; echo "$bad"; exit 1; fi
+          test -f index.html && test -f assets/data/catalog.json && test -f .htaccess && test -f 404.html
+          echo "Files: $(find . -type f | wc -l), size: $(du -sh . | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push ${{ env.BRANCH }}
+        working-directory: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git -C ../src rev-parse HEAD)
+          git init -q -b "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Demo site build from main@${sha::7}" -m "Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          echo "Pushed $BRANCH ← main@${sha::7}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Trigger Hostinger deploy
+        env:
+          HOOK: ${{ secrets.HOSTINGER_DEMO_WEBHOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "HOSTINGER_DEMO_WEBHOOK not set; deploy from hPanel." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          curl -fsS -X POST --max-time 60 "$HOOK" -o /dev/null
+          echo "Hostinger deploy triggered" >> "$GITHUB_STEP_SUMMARY"
