@@ -33,7 +33,7 @@ jobs:
           rsync -a \
             --exclude='.git' --exclude='.github' --exclude='.codegraph' --exclude='.gitignore' --exclude='.nojekyll' \
             --exclude='.env*' --exclude='docs' --exclude='supabase' --exclude='scripts' --exclude='/deploy' \
-            --exclude='/deploy-demo' --exclude='leads-api' --exclude='account-api' --exclude='node_modules' \
+            --exclude='/deploy-demo' --exclude='/deploy-leads' --exclude='leads-api' --exclude='account-api' --exclude='node_modules' \
             --exclude='*.md' --exclude='*.code-workspace' --exclude='/package*.json' \
             src/ build/
           cp src/deploy-demo/.htaccess build/.htaccess

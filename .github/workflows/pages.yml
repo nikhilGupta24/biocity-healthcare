@@ -63,7 +63,7 @@ jobs:
               --exclude='.git' --exclude='.github' --exclude='.codegraph' --exclude='.gitignore' \
               --exclude='.env*' --exclude='docs' --exclude='supabase' --exclude='scripts' \
               --exclude='leads-api' --exclude='node_modules' --exclude='*.md' --exclude='*.code-workspace' \
-              --exclude='deploy-demo' \
+              --exclude='deploy-demo' --exclude='deploy-leads' \
               "$1/" "$2/"
           }
           site main-src _site
