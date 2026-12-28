@@ -21,7 +21,16 @@ Tag `leads-v2.0.0-beta` → 68cc7c3. Details: README section 9.
 3. Then upload the code: private files (`src/`, `VERSION`) and public `admin/` files per README section 9 checklist.
 4. Smoke test; tag `leads-v2.0.0` on the deployed commit.
 
-## 1.1.0 — 2026-12-22 (live)
+## 1.1.1 — 2026-12-28 (live)
+
+Tag `leads-v1.1.1`.
+
+- Stealth mode: hide web. and silence emails while STEALTH marker is present (`leads-api/STEALTH`).
+  - `deploy-leads/build-public.sh` builds a 404-only public tree (`.htaccess` + `robots.txt`); `deploy-leads/sync-private.sh` uploads `/STEALTH`, and deletes it once the marker leaves the repo.
+  - `public/_boot.php` answers every request with a neutral 404 while `STEALTH` exists in the app root; `public/index.php` now goes through `_boot.php`.
+  - `bin/cron-daily.php` skips all email (digest, alert retries, backup email) and the Google Sheet sync; local backups and retention still run.
+
+## 1.1.0 — 2026-12-22
 
 Tag `leads-v1.1.0` → 6ec8ce6.
 

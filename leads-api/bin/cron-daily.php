@@ -9,6 +9,7 @@
  *   30 2 * * *  /usr/bin/php8.2 /home/u000000000/domains/web.biocityhealthcare.com/bin/cron-daily.php >/dev/null 2>&1
  *
  * Options: --date=YYYY-MM-DD (digest for that day instead of yesterday), --dry-run (no email, no files, no deletes)
+ * Stealth mode (a STEALTH file next to src/): no email and no sheet sync; local backup + retention still run.
  * Keep this file parseable by old PHP versions (no arrow functions) so the version check can print its message.
  */
 declare(strict_types=1);
@@ -43,9 +44,14 @@ $to = date('Y-m-d', strtotime($day . ' +1 day')) . ' 00:00:00';
 $out = static function (string $s): void {
     echo '[' . date('H:i:s') . "] $s\n";
 };
+/* Stealth mode (STEALTH file in the app root): no email or sheet sync; local backup + retention still run. */
+$stealth = is_file(dirname(__DIR__) . '/STEALTH');
+if ($stealth) {
+    $out('stealth: emails skipped');
+}
 
 /* 1. retry failed notifications */
-$retried = $dry ? 0 : Notifier::retryFailedEmails();
+$retried = ($dry || $stealth) ? 0 : Notifier::retryFailedEmails();
 $out("notification retries ok: $retried");
 
 /* 2. digest */
@@ -120,6 +126,8 @@ $mailer = Mailer::fromConfig();
 if ($dry) {
     $out('dry run — digest not sent');
     echo $text;
+} elseif ($stealth) {
+    $out('digest skipped (stealth)');
 } elseif ($mailer && $to) {
     try {
         $mailer->send($to, 'Biocity leads digest — ' . $nice . ' · ' . count($leads) . ' new, ' . count($overdue) . ' overdue', $html, $text, ['attachments' => $attachments]);
@@ -149,7 +157,9 @@ if ($keep > 0 || $backupTo) {
                 Backup::store($backup['files'], $keep);
                 $out("full backup saved to storage/backups ({$backup['leads']} leads, {$backup['notes']} notes; keeping last $keep): $sizes");
             }
-            if ($backupTo && $mailer) {
+            if ($backupTo && $stealth) {
+                $out('full backup email skipped (stealth)');
+            } elseif ($backupTo && $mailer) {
                 Backup::email($mailer, $backupTo, $backup['files'], $stamp, $backup['leads']);
                 $out('full backup emailed to ' . implode(', ', $backupTo));
             } elseif ($backupTo) {
@@ -165,7 +175,7 @@ if ($keep > 0 || $backupTo) {
 }
 
 /* 4. optional Google Sheet daily sync */
-if (!$dry && Config::str('GOOGLE_SHEET_WEBHOOK') !== '' && $leads) {
+if (!$dry && !$stealth && Config::str('GOOGLE_SHEET_WEBHOOK') !== '' && $leads) {
     try {
         $cols = array_flip(['id', 'created_at', 'source_form', 'status', 'name', 'phone', 'email', 'city', 'package', 'utm_source', 'utm_campaign']);
         $rows = array_map(static function (array $l) use ($cols): array {
