@@ -10,6 +10,35 @@ A small PHP/MySQL backend that saves every enquiry from the Biocity website, ale
 
 ---
 
+## Versions & branches
+
+The current release is in `VERSION`; history is in `CHANGELOG.md`.
+
+| Branch / tag | What it is |
+|---|---|
+| `leads-v1` | **Live release line.** web.biocityhealthcare.com deploys **only** from this branch (manual upload or the Hostinger Git link). |
+| `leads-v2` | Next release (Dashboard v2). Not deployed. `main` carries the same leads code. |
+| `leads-v1.0.0` | First deploy, 2026-12-22 (e0cbeef). |
+| `leads-v1.1.0` | Live since 2026-12-22: v1 dashboard, phpmail transport, `NOTIFY_BCC` (6ec8ce6). |
+| `leads-v2.0.0-beta` | Dashboard v2 as built (68cc7c3); needs `migrations/002_insights.sql`. |
+
+Tags point at code commits. Never deploy `leads-api/` from `main`; the Pages and demo workflows exclude it.
+
+**Promote v2 to live:**
+
+1. Back up the DB, then run `migrations/002_insights.sql` in phpMyAdmin (section 9).
+2. Merge `leads-v2` into `leads-v1` (`git checkout leads-v1 && git merge leads-v2`; fast-forward if v1 has no hotfixes). Set `VERSION` to `2.0.0`, update `CHANGELOG.md`, commit.
+3. Tag the deployed commit: `git tag -a leads-v2.0.0 -m "…"`, then `git push origin leads-v1 --follow-tags`.
+4. Deploy from `leads-v1` (section 9 checklist), then smoke test.
+
+**Hotfix the live v1:**
+
+1. Commit the fix on `leads-v1` and bump `VERSION` to `1.1.x` with a `CHANGELOG.md` entry.
+2. Tag `leads-v1.1.x`, push the branch and tag, deploy from `leads-v1`.
+3. Merge `leads-v1` into `leads-v2` and `main` so the fix isn't lost at the next promotion.
+
+---
+
 ## Contents
 
 1. [How it works](#1-how-it-works)
@@ -666,6 +695,7 @@ Do the steps in this order. The new `Leads.php` writes the new columns when a le
 - [ ] **3. Upload private files** to `…/domains/biocityhealthcare.com/leads-api/`:
   - `src/Leads.php`, `src/View.php` (changed)
   - `src/Insights.php`, `src/Charts.php` (new)
+  - `VERSION` (new; shown in the dashboard footer)
   - optional: `schema.sql`, `migrations/002_insights.sql`, `bin/migrate.php`
   - **not** `bin/seed-demo.php`
 - [ ] **4. Upload public files** to `public_html/web/admin/`:
