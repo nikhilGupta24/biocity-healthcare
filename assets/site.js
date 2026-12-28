@@ -632,7 +632,14 @@ function openModal(name){
   showModalSummary(p);
   setTimeout(()=>{const f=m.querySelector('input');if(f)f.focus()},80);
 }
-function closeModal(){const m=$('modal');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');lock('modal',false);if(modReturn&&modReturn.focus)modReturn.focus()}
+function closeModal(){const m=$('modal');if(!m||!m.classList.contains('on'))return;m.classList.remove('on');lock('modal',false);if(modReturn&&modReturn.focus)modReturn.focus();
+  const dn=m.querySelector('.ba-done');if(dn)setTimeout(()=>{if(m.classList.contains('on'))return;dn.remove();m.querySelector('.mod').classList.remove('is-done')},450)}
+/* booking confirmed: a small celebratory sheet replaces the form until the modal closes */
+function showBooked(f){
+  const mod=f.closest('.mod');if(!mod||!window.BA)return false;
+  mod.insertAdjacentHTML('beforeend',`<div class="ba-done" role="status">${BA.box('book-done',{eager:true,label:true,chip:false})}<h3>You’re booked!</h3><p>Our team will call you within 30 minutes to confirm your home visit.</p></div>`);
+  mod.classList.add('is-done');const x=mod.querySelector('.mod-x');if(x)x.focus({preventScroll:true});return true;
+}
 window.openModal=openModal;window.closeModal=closeModal;
 window.onModPkgChange=function(){const s=$('modPkg');if(!s||!CAT)return;const v=s.value;showModalSummary(v&&v[0]==='p'?CAT.pkg(v.slice(1)):null)};
 /* Booking modal (every page, cart checkout too) and the contact page form; success only after the API saved the lead */
@@ -650,7 +657,8 @@ window.submitForm=function(e){
     const t=b.textContent;b.textContent=inModal?'Confirmed! ✓':'Message sent! ✓';b.style.background='var(--accentH)';
     track('generate_lead',{form_type:kind,items:leadItems});
     if(kind==='cart'){Cart.items=[];Cart.save()}
-    setTimeout(()=>{if(inModal)closeModal();b.textContent=t;b.style.background='';f.reset();if(inModal)showModalSummary(null)},2400);
+    const done=inModal&&showBooked(f);
+    setTimeout(()=>{if(inModal)closeModal();b.textContent=t;b.style.background='';f.reset();if(inModal)showModalSummary(null)},done?4200:2400);
   });
 };
 leadPrep(d.querySelector('#modal form'),{consent:'contact',names:{'#mName':'name','#mPhone':'phone','#mCity':'city','#modPkg':'package'}});
@@ -748,8 +756,8 @@ const Pkg={
     catalog().then(C=>{
       const p=C.pkg(num);if(!p)return;
       const {was}=priceInfo(p.offer_price,p.num),x=pkgParts(p);
-      const ill=icIll(iPkg(p),{parallax:false});
-      showPkm(`<div class="pkm-head${ill?' has-ill':''}">${ill?`<div class="pkm-hill">${ill}</div>`:''}<div class="pkm-htx"><span class="pkm-eye">${esc(p.section_title)}</span><h3 id="pkmTitle">${esc(p.name)}</h3></div>${x.chips}
+      const scene=window.BA?BA.pkgBox(p,{eager:true}):'',ill=scene||icIll(iPkg(p),{parallax:false});
+      showPkm(`<div class="pkm-head${scene?' has-scene':ill?' has-ill':''}">${ill?`<div class="${scene?'pkm-scene':'pkm-hill'}">${ill}</div>`:''}<div class="pkm-htx"><span class="pkm-eye">${esc(p.section_title)}</span><h3 id="pkmTitle">${esc(p.name)}</h3></div>${x.chips}
         <button class="pkm-x" type="button" data-act="close" aria-label="Close details">${ico('i-x')}</button></div>
         <div class="pkm-body">${x.about}${x.panels}${x.prep}${recoHTML(p)}<a class="pkm-full" href="${url('pages/catalog.html?pkg='+p.num)}">Open full package page ${ico('i-arrow')}</a></div>
         <div class="pkm-foot"><div class="pkm-price"><small>Inclusive price</small><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
@@ -765,8 +773,9 @@ const Pkg={
       const pk=C.PKGS.filter(p=>kw.length&&(p.components||[]).some(c=>kw.some(w=>compName(c).toLowerCase().includes(w)))).sort((a,b)=>a.offer_price-b.offer_price).slice(0,2);
       const rel=C.TESTS.filter(x=>x!==t&&x.profile&&x.profile===t.profile).slice(0,3);
       const cross=pk.map(p=>xsCard(p,'Save with a package')).join('')+rel.map(x=>`<div class="pkm-xs"><div class="xs-hd">${icB(iTest(x),'sm')}<small>${esc(x.profile)}</small></div><b>${esc(splitName(x)[0])}</b><span>${esc(x.sample||x.department||'')}</span><div class="xs-row"><span class="xs-pr">${inr(x.offer_price)}</span><span class="xs-btns"><button type="button" data-act="opent" data-v="${esc(x.code||x.name)}">View</button><button type="button" class="add" data-act="addt" data-v="${esc(x.code||x.name)}">Add</button></span></div></div>`).join('');
-      const ill=icIll(iTest(t),{parallax:false});
-      showPkm(`<div class="pkm-head${ill?' has-ill':''}">${ill?`<div class="pkm-hill">${ill}</div>`:''}<div class="pkm-htx"><span class="pkm-eye">${esc(t.department||'Lab test')}</span><h3 id="pkmTitle">${esc(name)}</h3></div>
+      const sc=window.BA&&BI?BA.forInfo(iTest(t)):null,scene=sc?BA.box(sc.scene,{hue:sc.hue,badge:sc.info,eager:true}):'';
+      const ill=scene||icIll(iTest(t),{parallax:false});
+      showPkm(`<div class="pkm-head${scene?' has-scene':ill?' has-ill':''}">${ill?`<div class="${scene?'pkm-scene':'pkm-hill'}">${ill}</div>`:''}<div class="pkm-htx"><span class="pkm-eye">${esc(t.department||'Lab test')}</span><h3 id="pkmTitle">${esc(name)}</h3></div>
         <div class="pkm-chips"><span class="pkm-chip">${ico('i-flask')}${esc(t.sample||'Blood')}</span><span class="pkm-chip">${ico('i-clock')}Reports ${esc(t.tat||'24-48 hrs')}</span><span class="pkm-chip">${ico('i-home')}Free home collection</span>${pct?`<span class="pkm-chip off">${pct}% OFF</span>`:''}</div>
         <button class="pkm-x" type="button" data-act="close" aria-label="Close details">${ico('i-x')}</button></div>
         <div class="pkm-body">
@@ -850,9 +859,10 @@ function bmiAdvice(host,bmi,young){
       return `<article class="bmx-card${rec?' is-rec':''}"><div class="bmx-hd"><span class="bmx-tag">${tag}</span>${icB(iPkg(p),'md')}</div><b>${esc(p.name)}</b><span class="bmx-sub">${esc(testsLabel(p))} · covers ${n===b.tests.length?'all '+n:n+' of '+b.tests.length} key tests</span>
         <div class="bmx-pr"><span class="now">${inr(p.offer_price)}</span><span class="was">${inr(was)}</span></div>
         <div class="bmx-btns"><button type="button" class="v" data-act="openp" data-v="${p.num}">View details</button><button type="button" class="b" data-act="book" data-name="${esc(p.name)}">Book now</button></div></article>`};
+    const sc=!window.BA?'':young?BA.box('fam-kids',{hue:'emerald',chip:'Growing well'}):BA.box(bmi<18.5?'bmi-under':bmi<25?'bmi-healthy':'bmi-over',{label:true,hue:b.col});
     host.innerHTML=`<div class="bmx" style="--bc:${b.col}">
-      <div class="bmx-top"><div class="bmx-score"><small>Your BMI</small><b>${bmi.toFixed(1)}</b><span class="bmx-band">${esc(b.label)}</span></div>
-        ${young?`<p class="bmx-young">${ico('i-help')}Adult ranges don't apply below 20 — a paediatric BMI-for-age chart does.</p>`:`<div class="bmx-meter" aria-hidden="true"><div class="bmx-bar"><i style="left:${pos}%"></i></div><div class="bmx-ticks"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span><span style="left:80%">35</span></div></div>`}</div>
+      <div class="bmx-top${sc?' has-scene':''}">${sc?`<div class="bmx-scene">${sc}</div><div class="bmx-main">`:''}<div class="bmx-score"><small>Your BMI</small><b>${bmi.toFixed(1)}</b><span class="bmx-band">${esc(b.label)}</span></div>
+        ${young?`<p class="bmx-young">${ico('i-help')}Adult ranges don't apply below 20 — a paediatric BMI-for-age chart does.</p>`:`<div class="bmx-meter" aria-hidden="true"><div class="bmx-bar"><i style="left:${pos}%"></i></div><div class="bmx-ticks"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span><span style="left:80%">35</span></div></div>`}${sc?'</div>':''}</div>
       <p class="bmx-means">${esc(b.means)}</p>
       <div class="bmx-cols"><div><h4 class="bmx-h">Worth checking</h4><ul class="bmx-tests">${b.tests.map(t=>`<li>${BI?icB(iArea(t[0]),'sm'):`<span class="i">${ico(t[2])}</span>`}<span><b>${esc(t[0])}</b><small>${esc(t[1])}</small></span></li>`).join('')}</ul></div>
         <div><h4 class="bmx-h">Suggested for you</h4><div class="bmx-pk">${card(b.rec,young?'Gentle basic checkup':'Best match',true)}${b.alt?card(b.alt,'Also consider',false):''}</div></div></div>
