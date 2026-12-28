@@ -1,0 +1,19 @@
+Options -Indexes -MultiViews
+DirectoryIndex disabled
+ServerSignature Off
+ErrorDocument 403 "Not Found"
+ErrorDocument 404 "Not Found"
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^\.well-known/acme-challenge/ - [L]
+  RewriteRule ^robots\.txt$ - [L]
+  RewriteRule ^ - [R=404,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set Cache-Control "no-store"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+</IfModule>
