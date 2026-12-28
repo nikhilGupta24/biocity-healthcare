@@ -1,0 +1,133 @@
+name: Deploy leads app to web.biocityhealthcare.com
+
+# Deploys ONLY from leads-v1 (the live leads API + dashboard); this file also exists on other
+# branches so merges keep it, but pushes there never deploy.
+#   1. Private code (leads-api/src, bin, VERSION, CHANGELOG.md) is uploaded over FTPS to the account
+#      chrooted to <home>/domains/biocityhealthcare.com/leads-api (deploy-leads/sync-private.sh).
+#      Nothing is deleted; config.php, storage/ and tools/ are never touched.
+#   2. Then the public tree (leads-api/public) is force-pushed as one commit to the orphan branch
+#      hostinger-leads, which Hostinger's Git deploy pulls into public_html/web (deploy-leads/build-public.sh).
+# Private first, so new public code never runs against old private code.
+# Without the LEADS_FTP_* secrets the run changes nothing. See leads-api/README.md, "Deploying to web. (GitHub)".
+on:
+  push:
+    branches: [leads-v1]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: leads-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/leads-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: leads-production
+    defaults:
+      run:
+        shell: bash
+    env:
+      BRANCH: hostinger-leads
+    steps:
+      - name: Check deploy secrets
+        id: secrets
+        env:
+          LEADS_FTP_HOST: ${{ secrets.LEADS_FTP_HOST }}
+          LEADS_FTP_USER: ${{ secrets.LEADS_FTP_USER }}
+          LEADS_FTP_PASSWORD: ${{ secrets.LEADS_FTP_PASSWORD }}
+        run: |
+          if [ -z "$LEADS_FTP_HOST" ] || [ -z "$LEADS_FTP_USER" ] || [ -z "$LEADS_FTP_PASSWORD" ]; then
+            msg="Secrets not configured — skipping deploy; nothing changed."
+            echo "::notice::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout leads-v1
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          path: repo
+          persist-credentials: false
+
+      - name: Install lftp and pin ftp.hstgr.io to the server
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          LEADS_FTP_HOST: ${{ secrets.LEADS_FTP_HOST }}
+        run: |
+          if ! [[ $LEADS_FTP_HOST =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+            echo "::error::LEADS_FTP_HOST must be the server's IPv4 address (hPanel → Files → FTP Accounts)."
+            exit 1
+          fi
+          echo "$LEADS_FTP_HOST ftp.hstgr.io" | sudo tee -a /etc/hosts >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp >/dev/null
+
+      - name: Upload private code (FTPS)
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: repo
+        env:
+          LEADS_FTP_USER: ${{ secrets.LEADS_FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.LEADS_FTP_PASSWORD }}
+        run: |
+          deploy-leads/sync-private.sh 2>&1 | tee ../sync.log
+          n=$(grep -c '^Transferring file' ../sync.log || true)
+          {
+            echo "### Private code (FTPS → leads-api/)"
+            echo "- Files uploaded: $((n + 2)) (src/ + bin/: $n, plus VERSION and CHANGELOG.md)"
+            echo "- $(tail -n 1 ../sync.log)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build public tree
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: repo
+        run: deploy-leads/build-public.sh ../public
+
+      - name: Push ${{ env.BRANCH }}
+        id: push
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git -C ../repo rev-parse HEAD)
+          version=$(tr -d '[:space:]' < ../repo/leads-api/VERSION)
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git init -q -b "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Leads public build v$version from leads-v1@${sha::7}" \
+            -m "Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha"
+          if git fetch -q --depth=1 "$remote" "$BRANCH" 2>/dev/null \
+            && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            branch_sha=$(git rev-parse FETCH_HEAD)
+            note="unchanged, not pushed"
+          else
+            git push -q -f "$remote" "HEAD:refs/heads/$BRANCH"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            branch_sha=$(git rev-parse HEAD)
+            note="pushed"
+          fi
+          {
+            echo "### Public tree ($BRANCH → public_html/web)"
+            echo "- Version: $version"
+            echo "- Source: leads-v1@$sha"
+            echo "- $BRANCH: $branch_sha ($note, $(git ls-files | wc -l) files)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Trigger Hostinger deploy
+        if: steps.push.outputs.changed == 'true'
+        env:
+          HOOK: ${{ secrets.HOSTINGER_LEADS_WEBHOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "- HOSTINGER_LEADS_WEBHOOK not set; deploy from hPanel → Git." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          curl -fsS -X POST --max-time 60 "$HOOK" -o /dev/null
+          echo "- Hostinger deploy triggered" >> "$GITHUB_STEP_SUMMARY"
