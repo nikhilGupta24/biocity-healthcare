@@ -5,6 +5,7 @@
  *   public_html/api/ + <home>/leads-api/src (later: biocityhealthcare.com/api/)
  * Or set LEADS_API_ROOT (SetEnv in .htaccess) to the folder that contains src/ and config.php.
  * A root inside public_html or the document root is never used, so config.php and storage/ can't become web-readable.
+ * Stealth mode: while <root>/STEALTH exists every request gets a plain 404 (see README, "Stealth mode").
  * Keep this file parseable by old PHP versions: it must be able to print the version error.
  */
 declare(strict_types=1);
@@ -44,6 +45,16 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === '_boot.php') {
         if ($insideWebRoot) {
             error_log('leads-api: ignoring an app root inside the web root');
             continue;
+        }
+        if (is_file($real . '/STEALTH')) {
+            if (!headers_sent()) {
+                http_response_code(404);
+                header('Content-Type: text/plain; charset=utf-8');
+                header('Cache-Control: no-store');
+                header('X-Robots-Tag: noindex, nofollow');
+            }
+            echo 'Not Found';
+            exit;
         }
         require $real . '/src/bootstrap.php';
         return;

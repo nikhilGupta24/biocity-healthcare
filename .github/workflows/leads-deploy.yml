@@ -4,8 +4,9 @@ name: Deploy leads app to web.biocityhealthcare.com
 # branches so merges keep it, but pushes there never deploy.
 #   1. Private code (leads-api/src, bin, VERSION, CHANGELOG.md) is uploaded over FTPS to the account
 #      chrooted to <home>/domains/biocityhealthcare.com/leads-api (deploy-leads/sync-private.sh).
-#      Nothing is deleted; config.php, storage/ and tools/ are never touched.
-#   2. Then the public tree (leads-api/public) is force-pushed as one commit to the orphan branch
+#      Nothing is deleted (except /STEALTH once leads-api/STEALTH leaves the repo); config.php,
+#      storage/ and tools/ are never touched.
+#   2. Then the public tree (leads-api/public; a 404-only stub in stealth mode) is force-pushed as one commit to the orphan branch
 #      hostinger-leads, which Hostinger's Git deploy pulls into public_html/web (deploy-leads/build-public.sh).
 # Private first, so new public code never runs against old private code.
 # Without the LEADS_FTP_* secrets the run changes nothing. See leads-api/README.md, "Deploying to web. (GitHub)".
@@ -81,6 +82,7 @@ jobs:
           {
             echo "### Private code (FTPS → leads-api/)"
             echo "- Files uploaded: $((n + 2)) (src/ + bin/: $n, plus VERSION and CHANGELOG.md)"
+            echo "- $(grep '^stealth:' ../sync.log)"
             echo "- $(tail -n 1 ../sync.log)"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -119,6 +121,7 @@ jobs:
           {
             echo "### Public tree ($BRANCH → public_html/web)"
             echo "- Version: $version"
+            if [ -f ../repo/leads-api/STEALTH ]; then echo "- Stealth mode: ON (404-only tree)"; else echo "- Stealth mode: OFF (full tree)"; fi
             echo "- Source: leads-v1@$sha"
             echo "- $BRANCH: $branch_sha ($note, $(git ls-files | wc -l) files)"
           } >> "$GITHUB_STEP_SUMMARY"

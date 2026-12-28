@@ -3,6 +3,8 @@
 # VERSION, CHANGELOG.md) over explicit FTPS to the FTP account chrooted to
 # <home>/domains/biocityhealthcare.com/leads-api, then checks every remote file size matches the repo.
 # Never deletes anything and never touches config.php, storage/ or tools/ on the server.
+# Stealth marker: leads-api/STEALTH is uploaded to /STEALTH when it is in the repo; when it isn't,
+# a remote /STEALTH is removed (the only file this script ever deletes).
 #
 # Env: LEADS_FTP_USER, LFTP_PASSWORD (read by lftp, never on the command line).
 # Connects to ftp.hstgr.io, the name on Hostinger's certificate; it must resolve to the server IP
@@ -34,7 +36,7 @@ EOF
 }
 
 expected() {
-  git ls-files -- src bin VERSION CHANGELOG.md | grep -v '^bin/seed-demo\.php$' | while IFS= read -r f; do
+  git ls-files -- src bin VERSION CHANGELOG.md STEALTH | grep -v '^bin/seed-demo\.php$' | while IFS= read -r f; do
     echo "/$f $(wc -c <"$f" | tr -d ' ')"
   done | sort
 }
@@ -59,6 +61,28 @@ else
 put VERSION -o /VERSION
 put CHANGELOG.md -o /CHANGELOG.md
 EOF
+fi
+
+if [ -f STEALTH ]; then
+  if [ -n "$dry" ]; then
+    echo "stealth: ON — would upload /STEALTH"
+  else
+    echo 'put STEALTH -o /STEALTH' | ftp
+    echo "stealth: ON — /STEALTH uploaded"
+  fi
+elif remote | grep -q '^/STEALTH '; then
+  if [ -n "$dry" ]; then
+    echo "stealth: OFF — would delete /STEALTH"
+  else
+    echo 'rm /STEALTH' | ftp
+    if remote | grep -q '^/STEALTH '; then
+      echo "error: /STEALTH still on the server after delete" >&2
+      exit 1
+    fi
+    echo "stealth: OFF — /STEALTH deleted"
+  fi
+else
+  echo "stealth: OFF — no /STEALTH on the server"
 fi
 
 diff=$(comm -23 <(expected) <(remote))
