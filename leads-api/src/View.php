@@ -205,10 +205,18 @@ final class View
         }
     }
 
+    /** Release version from leads-api/VERSION; '' if the file wasn't deployed. */
+    public static function version(): string
+    {
+        $v = @file_get_contents(ROOT . '/VERSION');
+        return $v === false ? '' : trim($v);
+    }
+
     public static function foot(?array $user = null): void
     {
         if ($user) {
-            echo '</main></div>'
+            $ver = self::version();
+            echo ($ver !== '' ? '<footer class="muted small">Biocity Leads v' . self::h($ver) . '</footer>' : '') . '</main></div>'
                 . '<dialog class="dlg" id="kbd-help" aria-labelledby="kbd-h"><form method="dialog"><h2 id="kbd-h">Keyboard shortcuts</h2><dl class="kbd-list">'
                 . '<div><dt><kbd>/</kbd></dt><dd>Search leads</dd></div><div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next / previous lead</dd></div>'
                 . '<div><dt><kbd>Enter</kbd></dt><dd>Open selected lead</dd></div><div><dt><kbd>x</kbd></dt><dd>Select row for bulk actions</dd></div>'
