@@ -492,6 +492,44 @@ Hostinger Single takes **weekly** backups only. So:
 - [ ] `php bin/cron-daily.php --dry-run` prints the digest; the next morning's real digest arrives.
 - [ ] Mark test leads **Junk** (or delete them in phpMyAdmin) before handing over.
 
+### Deploying to web. (GitHub)
+
+Every push to **`leads-v1`** deploys `web.biocityhealthcare.com` through `.github/workflows/leads-deploy.yml`. No other branch deploys: the workflow and `deploy-leads/` also exist on `leads-v2` and `main` only so merges keep them. Manual run: Actions → **Deploy leads app to web.biocityhealthcare.com** → Run workflow → branch `leads-v1` (other branches are skipped).
+
+What a run does, in this order (so new public code never runs against old private code):
+
+1. **Private code** — `deploy-leads/sync-private.sh` uploads `src/`, `bin/` (never `bin/seed-demo.php`), `VERSION` and `CHANGELOG.md` over explicit FTPS (certificate verified) to the FTP account chrooted to `…/biocityhealthcare.com/leads-api`, then checks every remote file size against the repo and fails on a mismatch. It never deletes: a file removed from the repo stays on the server until you delete it by hand.
+2. **Public files** — `deploy-leads/build-public.sh` copies the tracked files of `public/` (and fails if `config.php`, `.env*`, `storage/`, `src/`, `bin/`, `tools/`, `*.sql`, `migrations/`, `*.md` or `seed-demo.php` would be included), then force-pushes them as a single commit to the orphan branch **`hostinger-leads`** (message: version + source commit; not pushed when the files are unchanged). Hostinger's Git deploy pulls that branch into `public_html/web`.
+
+**Never touched:** `config.php`, `storage/` (logs, sessions, backups), `tools/`, `schema.sql` and the database. Migrations are never run automatically.
+
+One-time setup:
+
+- [ ] **Secrets** — GitHub → Settings → Environments → `leads-production` (created by the first run; or Settings → Secrets and variables → Actions):
+
+  | Secret | Value |
+  |---|---|
+  | `LEADS_FTP_HOST` | the server's IPv4 address from hPanel → web. → Files → FTP Accounts (an IP, not a hostname: the runner maps `ftp.hstgr.io` to it so Hostinger's `*.hstgr.io` certificate verifies) |
+  | `LEADS_FTP_USER` | the FTP account scoped to `/leads-api` (`u344668517.bcleadsapp`) |
+  | `LEADS_FTP_PASSWORD` | that account's password (hPanel → FTP Accounts → Change password) |
+  | `HOSTINGER_LEADS_WEBHOOK` (optional) | hPanel → web. → Advanced → Git → auto-deployment webhook URL; called after `hostinger-leads` changes |
+
+  Until all three `LEADS_FTP_*` secrets exist, runs print "Secrets not configured — skipping deploy; nothing changed" and succeed.
+- [ ] **Approval gate (recommended)** — Settings → Environments → `leads-production` → **Required reviewers** (add yourself), and **Deployment branches and tags** → Selected branches → `leads-v1`. Each deploy then waits for your approval in the Actions run.
+- [ ] **Hostinger Git** — hPanel → web. → Advanced → **Git**: repository `https://github.com/nikhilGupta24/biocity-healthcare.git`, branch **`hostinger-leads`**, whole branch (`./`), install path **empty** (default root = `public_html/web`, no custom folder). Click **Deploy**. Before connecting, check `public_html/web` for server-only files not in the branch (e.g. `.user.ini`, an edited `.htaccess`); if hPanel requires an empty folder, back it up first (File Manager → Compress).
+
+Rollback:
+
+- Preferred: `git revert` the bad commit on `leads-v1` and push — both the private code and the public files are redeployed from the reverted tree.
+- Public files only: build an older `leads-v1` commit with `deploy-leads/build-public.sh <dir>` (from a worktree of that commit), force-push it to `hostinger-leads`, then hPanel → Git → **Deploy**. Each run's summary lists the source commit and the `hostinger-leads` commit it produced.
+
+Promoting v2 (`leads-v2`) to `web.`:
+
+1. Back up the database (phpMyAdmin → Export) and check the latest `storage/backups/` file.
+2. Apply the v2 migration **first**: phpMyAdmin → Import → `migrations/002_insights.sql` from `leads-v2` (see "Deploy checklist for Dashboard v2" in the `leads-v2` README). The workflow never runs migrations, and v2's `Leads.php` needs the new columns.
+3. Merge `leads-v2` into `leads-v1` (keep v2's `VERSION` / `CHANGELOG.md` on conflicts) and push; approve the run if the approval gate is on. The run uploads all of `src/` and `bin/`, then the public files — the manual file lists in that checklist aren't needed.
+4. Run the smoke test above. To go back, revert the merge on `leads-v1` and push (the migration only adds nullable columns and indexes, so v1 keeps working).
+
 ---
 
 ## 5. Needed from Biocity / the agency
