@@ -16,6 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="assets/brand/favicon.png"><link rel="apple-touch-icon" href="assets/brand/biocity-mark.png">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/anim/anim.css">
 <style>
 
 /* ═══ LAYOUT ═══ */
@@ -1262,26 +1263,30 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 <!-- HOW IT WORKS + WHY BIOCITY -->
 <section class="sec how-why" id="how"><div class="w">
   <div class="head sr sr-u"><div class="tag"><span class="td"></span>How it works &bull; Why Biocity</div><h2>Easier than ordering dinner.<br><span class="grad">Trusted at every step.</span></h2><p class="sub" style="margin-top:14px">No hospitals. No queues. Four simple steps — backed by the standards that matter.</p></div>
-  <div class="flow sr sr-u">
+  <div class="flow ba-strip sr sr-u" data-ba-group>
     <button class="flow-step" type="button" onclick="document.getElementById('recommender').scrollIntoView({behavior:'smooth'})">
+      <div class="ba-box" data-ba="hiw-book"></div>
       <div class="flow-head"><span class="flow-node"><svg class="ic"><use href="#i-target"/></svg></span><span class="flow-num">01</span></div>
-      <h3>Pick a Package</h3>
-      <p class="flow-d">Curated panels for every age, budget and concern — or let our recommender choose in seconds.</p>
+      <h3>Pick &amp; Book</h3>
+      <p class="flow-d">Choose a package — or let our recommender pick — and book any slot in about two minutes.</p>
       <span class="flow-hint">Find my test <svg class="ic"><use href="#i-arrow"/></svg></span>
     </button>
     <button class="flow-step" type="button" onclick="openModal()">
-      <div class="flow-head"><span class="flow-node"><svg class="ic"><use href="#i-calendar"/></svg></span><span class="flow-num">02</span></div>
-      <h3>Book Your Slot</h3>
-      <p class="flow-d">Any date, any time. Mornings, weekends and holidays — the schedule flexes around you.</p>
-      <span class="flow-hint">Book now <svg class="ic"><use href="#i-arrow"/></svg></span>
-    </button>
-    <button class="flow-step" type="button" onclick="openModal()">
-      <div class="flow-head"><span class="flow-node"><svg class="ic"><use href="#i-home"/></svg></span><span class="flow-num">03</span></div>
+      <div class="ba-box" data-ba="hiw-visit"></div>
+      <div class="flow-head"><span class="flow-node"><svg class="ic"><use href="#i-home"/></svg></span><span class="flow-num">02</span></div>
       <h3>We Come to You</h3>
       <p class="flow-d">A certified phlebotomist arrives at your door with sealed kits — gentle, hygienic, painless.</p>
       <span class="flow-hint">Book a visit <svg class="ic"><use href="#i-arrow"/></svg></span>
     </button>
+    <button class="flow-step" type="button" onclick="openModal()">
+      <div class="ba-box" data-ba="hiw-lab"></div>
+      <div class="flow-head"><span class="flow-node"><svg class="ic"><use href="#i-activity"/></svg></span><span class="flow-num">03</span></div>
+      <h3>Tested in Our Lab</h3>
+      <p class="flow-d">Your sample travels sealed to our NABL-accredited lab, where every result is quality-checked.</p>
+      <span class="flow-hint">Book now <svg class="ic"><use href="#i-arrow"/></svg></span>
+    </button>
     <button class="flow-step" type="button" onclick="document.getElementById('reviews').scrollIntoView({behavior:'smooth'})">
+      <div class="ba-box" data-ba="hiw-report"></div>
       <div class="flow-head"><span class="flow-node"><svg class="ic"><use href="#i-shield"/></svg></span><span class="flow-num">04</span></div>
       <h3>Reports in 24hrs</h3>
       <p class="flow-d">NABL-certified digital reports on email and WhatsApp, with a free expert walk-through.</p>
@@ -1584,6 +1589,7 @@ h2{font-size:clamp(2rem,4.6vw,3.5rem);font-weight:700}
 <script src="assets/analytics-config.js"></script>
 <script src="assets/analytics.js"></script>
 <script src="assets/site.js"></script>
+<script src="assets/anim/anim.js"></script>
 <script>
 let bmiAge='adult';
 document.querySelectorAll('.bmi-age button').forEach(b=>b.addEventListener('click',()=>{bmiAge=b.dataset.age;document.querySelectorAll('.bmi-age button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});if(!document.getElementById('bmiAdvice').hidden)calcBMI()}));
@@ -1633,7 +1639,7 @@ function recommend(){
   document.getElementById('rrPrice').innerHTML=inr(primary.offer_price)+' <s style="opacity:.45;font-weight:400;font-size:.72em">'+inr(was)+'</s> <span style="color:var(--accent);font-size:.62em;font-weight:700;letter-spacing:.04em">'+off+'% OFF</span>';
   document.getElementById('rrWhy').textContent=why;
   const B=window.BIO,ill=document.getElementById('rrIll');
-  if(ill)ill.innerHTML=B.icIll(B.iPkg(primary),{parallax:false});
+  if(ill){if(window.BA){const m=BA.forPkg(primary);ill.classList.add('ba-res');ill.innerHTML=BA.box('res-match',{hue:m.hue,badge:m.info,eager:true})}else ill.innerHTML=B.icIll(B.iPkg(primary),{parallax:false})}
   document.getElementById('rrCovers').innerHTML=(primary.components||[]).slice(0,7).map(c=>'<span class="rr-cover">'+B.icG(B.iPanel(c),{tint:true})+recEsc(c.test.split('(')[0].trim())+'</span>').join('')+((primary.components||[]).length>7?'<span class="rr-cover more">+'+((primary.components||[]).length-7)+' more</span>':'');
   document.getElementById('rrView').href='pages/catalog.html?pkg='+primary.num;
   // alternatives matched to each concern + gender
