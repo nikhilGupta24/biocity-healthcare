@@ -501,6 +501,23 @@ Promoting v2 (`leads-v2`) to `web.`:
 3. Merge `leads-v2` into `leads-v1` (keep v2's `VERSION` / `CHANGELOG.md` on conflicts) and push; approve the run if the approval gate is on. The run uploads all of `src/` and `bin/`, then the public files — the manual file lists in that checklist aren't needed.
 4. Run the smoke test above. To go back, revert the merge on `leads-v1` and push (the migration only adds nullable columns and indexes, so v1 keeps working).
 
+### Stealth mode & one-step reveal
+
+One marker file, `leads-api/STEALTH` on `leads-v1`, hides the whole lead system. Its content is free text (date + reason). While it is in the repo, a deploy:
+
+- builds a public tree of only a `.htaccess` (every request → plain `404 Not Found`, `X-Robots-Tag: noindex`, no directory listings; ACME challenges still pass so SSL renews) and `robots.txt` (`Disallow: /`) — no PHP, no admin assets;
+- uploads the marker to the server as `leads-api/STEALTH`. With it there, `public/_boot.php` answers every PHP request with the same neutral 404 (covers stale files if Hostinger overlays instead of replacing), and `bin/cron-daily.php` sends no email at all (digest, failed-alert retries, backup email) and skips the Google Sheet sync, logging `stealth: emails skipped`; local backups and retention still run.
+
+The website side is paused separately: `enabled: false` in `assets/leads-config.js` on `main` (forms show success, nothing is sent). Leads already in the database stay there untouched.
+
+**Enable:** add `leads-api/STEALTH`, commit, push `leads-v1`, approve the run. On `main`, set `enabled: false` in `assets/leads-config.js` and push.
+
+**Reveal (one step — say "reveal leads"):**
+
+1. On `leads-v1`: `git rm leads-api/STEALTH && git commit -m 'chore(leads): reveal' && git push`, then approve the run. It deletes `/STEALTH` on the server (the only file the deploy ever deletes; the run summary shows `stealth: OFF — /STEALTH deleted`) and rebuilds the full public tree.
+2. On `main`: set `enabled: true` in `assets/leads-config.js` and push (demo + GitHub Pages redeploy).
+3. Verify: `/health.php` → `{"ok":true,"db":"ok"}`; `/admin/login.php` shows the sign-in page; `curl -si -X OPTIONS https://web.biocityhealthcare.com/lead.php -H 'Origin: https://demo.biocityhealthcare.com' -H 'Access-Control-Request-Method: POST'` → 204 with `Access-Control-Allow-Origin`; submit one test lead from the demo and check it in `/admin/` (mark it Junk after).
+
 ---
 
 ## 5. Needed from Biocity / the agency
