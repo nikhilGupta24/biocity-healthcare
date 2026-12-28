@@ -1,0 +1,2 @@
+2026-12-28 — hidden until client demo.
+Remove this file (git rm leads-api/STEALTH) and push leads-v1 to reveal; see leads-api/README.md, "Stealth mode & one-step reveal".
