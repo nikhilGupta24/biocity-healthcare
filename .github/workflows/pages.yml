@@ -1,8 +1,9 @@
 name: Deploy static site to GitHub Pages
 
 # One artifact: main at the site root, plus the feature/accounts-payments demo
-# under /payment-login-demo/ when that branch exists. A push to the demo branch
-# re-runs this workflow through demo-redeploy.yml on that branch.
+# under /payment-login-demo/ and the feature/mobile-app preview under
+# /mobile-preview/, each only when its branch exists. A push to either branch
+# re-runs this workflow (demo-redeploy.yml / mobile-preview-redeploy.yml there).
 on:
   push:
     branches: [main]
@@ -27,6 +28,8 @@ jobs:
     env:
       DEMO_BRANCH: feature/accounts-payments
       DEMO_DIR: payment-login-demo
+      MOBILE_BRANCH: feature/mobile-app
+      MOBILE_DIR: mobile-preview
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -53,9 +56,29 @@ jobs:
           ref: ${{ env.DEMO_BRANCH }}
           path: demo-src
 
+      - name: Look for the mobile preview branch
+        id: mobile
+        working-directory: main-src
+        run: |
+          if git ls-remote --exit-code --heads origin "$MOBILE_BRANCH" >/dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$MOBILE_BRANCH not found, skipping /$MOBILE_DIR/"
+          fi
+
+      - name: Checkout mobile preview branch
+        id: mobile_checkout
+        if: steps.mobile.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.MOBILE_BRANCH }}
+          path: mobile-src
+
       - name: Assemble site
         env:
           WITH_DEMO: ${{ steps.demo_checkout.outcome == 'success' }}
+          WITH_MOBILE: ${{ steps.mobile_checkout.outcome == 'success' }}
         run: |
           site() {
             mkdir -p "$2"
@@ -64,16 +87,28 @@ jobs:
               --exclude='.env*' --exclude='docs' --exclude='supabase' --exclude='scripts' \
               --exclude='leads-api' --exclude='node_modules' --exclude='*.md' --exclude='*.code-workspace' \
               --exclude='deploy-demo' --exclude='deploy-leads' \
-              "$1/" "$2/"
+              "${@:3}" "$1/" "$2/"
+          }
+          noindex() {
+            find "$1" -name '*.html' -exec sed -i -E \
+              's|<meta name="robots" content="[^"]*">|<meta name="robots" content="noindex, nofollow">|' {} +
           }
           site main-src _site
           if [ "$WITH_DEMO" = "true" ]; then
             site demo-src "_site/$DEMO_DIR"
-            find "_site/$DEMO_DIR" -name '*.html' -exec sed -i -E \
-              's|<meta name="robots" content="[^"]*">|<meta name="robots" content="noindex, nofollow">|' {} +
+            noindex "_site/$DEMO_DIR"
             echo "Demo: $(git -C demo-src rev-parse --short HEAD) → /$DEMO_DIR/" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Demo: not deployed" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$WITH_MOBILE" = "true" ]; then
+            site mobile-src "_site/$MOBILE_DIR" --exclude='/tools' --exclude='/account-api'
+            noindex "_site/$MOBILE_DIR"
+            # the preview never runs a service worker, even if app-config.js flips swEnabled on the branch
+            rm -f "_site/$MOBILE_DIR/sw.js"
+            echo "Mobile preview: $(git -C mobile-src rev-parse --short HEAD) → /$MOBILE_DIR/" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Mobile preview: not deployed" >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "Main: $(git -C main-src rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
