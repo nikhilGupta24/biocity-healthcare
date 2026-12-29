@@ -1,0 +1,24 @@
+{
+  "name": "Biocity Healthcare",
+  "short_name": "Biocity",
+  "description": "Full body checkups and lab tests with free home sample collection. NABL-accredited, reports in 24 hours.",
+  "id": "./",
+  "start_url": "./index.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020604",
+  "theme_color": "#020604",
+  "lang": "en-IN",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    { "src": "assets/brand/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Book a home visit", "short_name": "Book", "url": "./index.html?source=pwa-shortcut#book", "icons": [{ "src": "assets/brand/app-icon-192.png", "sizes": "192x192" }] },
+    { "name": "Find My Test", "short_name": "Find My Test", "url": "./index.html?source=pwa-shortcut#find", "icons": [{ "src": "assets/brand/app-icon-192.png", "sizes": "192x192" }] },
+    { "name": "Browse tests", "short_name": "Tests", "url": "./pages/catalog.html?source=pwa-shortcut", "icons": [{ "src": "assets/brand/app-icon-192.png", "sizes": "192x192" }] }
+  ]
+}
