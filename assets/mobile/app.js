@@ -13,7 +13,7 @@ const $=(s,r)=>(r||d).querySelector(s),$$=(s,r)=>[...(r||d).querySelectorAll(s)]
 const esc=B.esc||(s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
 const inr=B.inr||(n=>'₹'+Number(n||0).toLocaleString('en-IN'));
 const track=(n,p)=>{try{w.bioTrack&&w.bioTrack(n,p||{})}catch(e){}};
-const buzz=ms=>{try{if(navigator.vibrate&&!RM.matches)navigator.vibrate(ms||8)}catch(e){}};
+const buzz=ms=>{try{const u=navigator.userActivation;if(navigator.vibrate&&!RM.matches&&(!u||u.isActive))navigator.vibrate(ms||8)}catch(e){}};
 const store={get(k,f){try{const v=localStorage.getItem('ma_'+k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem('ma_'+k,JSON.stringify(v))}catch(e){}}};
 const ses={get(k,f){try{const v=sessionStorage.getItem('ma_'+k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{sessionStorage.setItem('ma_'+k,JSON.stringify(v))}catch(e){}}};
 const si=n=>B.ico?B.ico('i-'+n):`<svg class="ic"><use href="#i-${n}"/></svg>`;
@@ -29,12 +29,16 @@ MA.need=name=>loading[name]||(loading[name]=new Promise((ok,no)=>{const s=d.crea
 MA.cat=()=>B.catalog?B.catalog():Promise.reject(new Error('no catalog'));
 
 /* ---------- history: every overlay is one back-button step ---------- */
-const H={stack:[],skip:0};
+const H={stack:[],skip:0,wait:[]};
+const settle=()=>{const q=H.wait;H.wait=[];q.forEach(f=>f())};
+const pushNow=()=>{try{history.pushState(Object.assign({},history.state||{},{ma:H.stack.length}),'')}catch(e){}};
 MA.hist={
-  push(entry){H.stack.push(entry);try{history.pushState(Object.assign({},history.state||{},{ma:H.stack.length}),'')}catch(e){}},
-  done(entry){const i=H.stack.indexOf(entry);if(i<0)return;H.stack.splice(i,1);H.skip++;history.back()}
+  /* a push issued while a history.back() is still pending waits for it, so the back can't pop the new entry */
+  push(entry){H.stack.push(entry);if(H.skip)H.wait.push(pushNow);else pushNow()},
+  done(entry){const i=H.stack.indexOf(entry);if(i<0)return;H.stack.splice(i,1);H.skip++;history.back();setTimeout(()=>{if(H.skip){H.skip=0;settle()}},700)},
+  settled(){return new Promise(r=>{if(!H.skip)r();else H.wait.push(r)})}
 };
-addEventListener('popstate',()=>{if(H.skip){H.skip--;return}const top=H.stack.pop();if(top)top.close(true)});
+addEventListener('popstate',()=>{if(H.skip){H.skip--;if(!H.skip)settle();return}const top=H.stack.pop();if(top)top.close(true)});
 
 /* ---------- body scroll lock (shared count) ---------- */
 let locks=0;
@@ -99,7 +103,7 @@ MA.sheet=function(o){
   el.addEventListener('click',e=>{if(e.target.closest('[data-close]'))api.close()});
   drag(el,{handle:[$('.ma-grab',el),$('.ma-sh-hd',el)],scroller:api.body,snaps:o.snaps,close:()=>api.close()});
   MA.hist.push(api);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add('on');scrim.classList.add('on');const f=$('[autofocus]',el)||$('.ma-x',el);f&&f.focus({preventScroll:true})}));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add('on');scrim.classList.add('on');const f=$('[autofocus]',el);el.tabIndex=-1;(f||el).focus({preventScroll:true})}));
   o.onOpen&&o.onOpen(api);
   if(o.key)track('sheet_open',{sheet:o.key});
   return api;
@@ -215,7 +219,7 @@ const modal=$('#modal');if(modal)new MutationObserver(()=>{if(modal.classList.co
 
 /* ═══ CONTACT + MORE ═══ */
 const TEL='tel:+918860606141',WA='https://wa.me/918860606141?text=Hi%2C%20I%20want%20to%20book%20a%20health%20checkup';
-const contactBtns=src=>`<div class="ma-contact"><a class="ma-cbtn" href="${TEL}" data-loc="${src}">${si('phone')}Call free</a><a class="ma-cbtn wa" href="${WA}" target="_blank" rel="noopener" data-loc="${src}">${si('wa')}WhatsApp</a></div>`;
+const contactBtns=src=>`<div class="ma-contact"><a class="ma-cbtn" href="${TEL}" data-loc="${src}">${si('phone')}Call free</a><a class="ma-cbtn ma-wa" href="${WA}" target="_blank" rel="noopener" data-loc="${src}">${si('wa')}WhatsApp</a></div>`;
 MA.contactBtns=contactBtns;
 d.addEventListener('click',e=>{const a=e.target.closest('a[href^="tel:"],a[href*="wa.me/"]');if(!a||!a.closest('.ma-sheet,.ma-feed,.ma-cta,.ma-flow,.ma-srch'))return;track(a.href.startsWith('tel:')?'call_click':'whatsapp_click',{location:'app_'+(a.dataset.loc||'shell')})});
 function openContact(src){

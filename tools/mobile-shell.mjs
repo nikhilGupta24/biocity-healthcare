@@ -71,7 +71,7 @@ function feed() {
 <section class="ma-feed" id="maFeed" hidden aria-label="Home">
   <div class="ma-hello">
     <div class="ma-hello-tx"><p class="ma-greet"><i></i><span id="maGreet">Hello</span></p><h1 class="ma-h1">Health checks that <em>come to you.</em></h1></div>
-    <div class="ma-qc"><a href="tel:+918860606141" aria-label="Call us free" data-loc="feed_header">${si('phone')}</a><a class="wa" href="${WA}" target="_blank" rel="noopener" aria-label="WhatsApp us" data-loc="feed_header">${si('wa')}</a></div>
+    <div class="ma-qc"><a href="tel:+918860606141" aria-label="Call us free" data-loc="feed_header">${si('phone')}</a><a class="ma-wa" href="${WA}" target="_blank" rel="noopener" aria-label="WhatsApp us" data-loc="feed_header">${si('wa')}</a></div>
   </div>
   <button class="ma-sbox" type="button" data-ma="search" aria-label="Search tests, checkups and health topics">${ic('search')}<span>Search <em id="maHint">tests, checkups, symptoms</em></span><b>Search</b></button>
   <div class="ma-trustline"><span>${si('shield')}NABL · ISO 15189</span><span>${si('star')}4.9 · 3,300+ reviews</span><span>${si('home')}Free home collection</span><span>${si('clock')}Reports in 24 hrs</span></div>
