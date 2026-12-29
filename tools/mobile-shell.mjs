@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const V = '20261229';
+const V = '20261229b';
 const files = ['index.html', ...readdirSync(join(ROOT_DIR, 'pages')).filter(f => f.endsWith('.html')).map(f => 'pages/' + f)];
 
 const ICONS = {
