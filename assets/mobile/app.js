@@ -14,8 +14,9 @@ const esc=B.esc||(s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<
 const inr=B.inr||(n=>'₹'+Number(n||0).toLocaleString('en-IN'));
 const track=(n,p)=>{try{w.bioTrack&&w.bioTrack(n,p||{})}catch(e){}};
 const buzz=ms=>{try{const u=navigator.userActivation;if(navigator.vibrate&&!RM.matches&&(!u||u.isActive))navigator.vibrate(ms||8)}catch(e){}};
-const store={get(k,f){try{const v=localStorage.getItem('ma_'+k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem('ma_'+k,JSON.stringify(v))}catch(e){}}};
-const ses={get(k,f){try{const v=sessionStorage.getItem('ma_'+k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{sessionStorage.setItem('ma_'+k,JSON.stringify(v))}catch(e){}}};
+const NS=(w.BIO_NS||'')+'ma_';
+const store={get(k,f){try{const v=localStorage.getItem(NS+k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem(NS+k,JSON.stringify(v))}catch(e){}}};
+const ses={get(k,f){try{const v=sessionStorage.getItem(NS+k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{sessionStorage.setItem(NS+k,JSON.stringify(v))}catch(e){}}};
 const si=n=>B.ico?B.ico('i-'+n):`<svg class="ic"><use href="#i-${n}"/></svg>`;
 const mi=n=>`<svg class="ma-ic" aria-hidden="true"><use href="#ma-i-${n}"/></svg>`;
 const raw=(p,sw)=>`<svg class="ma-ic" viewBox="0 0 24 24" aria-hidden="true"${sw?` style="stroke-width:${sw}"`:''}>${p}</svg>`;

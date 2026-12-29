@@ -1,6 +1,6 @@
 /* Analytics switches (every page, before analytics.js and site.js). See docs/ANALYTICS.md.
    GA4 stays off until ga4Id holds a measurement ID ("G-…"); Clarity runs whenever clarityId is set.
-   The preview (GitHub Pages) and the /payment-login-demo/ copy use the top-level IDs; the live
+   The preview (GitHub Pages) and the /payment-login-demo/ and /mobile-preview/ copies use the top-level IDs; the live
    biocityhealthcare.com host uses only the IDs in `production` (empty = off there). */
 window.BIO_ANALYTICS={
   clarityId:'zzzd29of9j',
@@ -12,6 +12,7 @@ window.BIO_ANALYTICS={
   localHosts:['localhost','127.0.0.1','0.0.0.0',''],
   blockedHosts:['web.biocityhealthcare.com'],
   demoPath:'/payment-login-demo/',
+  mobilePreviewPath:'/mobile-preview/',
   optoutKey:'bio_analytics_optout'
 };
 (function(c){
@@ -24,7 +25,7 @@ window.BIO_ANALYTICS={
   try{optout=localStorage.getItem(c.optoutKey)==='1'}catch(e){}
   gpc=navigator.globalPrivacyControl===true;
   var local=c.localHosts.indexOf(h)!==-1||location.protocol==='file:';
-  c.variant=location.pathname.indexOf(c.demoPath)!==-1?'demo':c.productionHosts.indexOf(h)!==-1?'production':'preview';
+  c.variant=location.pathname.indexOf(c.demoPath)!==-1?'demo':location.pathname.indexOf(c.mobilePreviewPath)!==-1?'mobile-preview':c.productionHosts.indexOf(h)!==-1?'production':'preview';
   if(c.variant==='production'){var p=c.production||{};c.clarityId=p.clarityId||'';c.ga4Id=p.ga4Id||''}
   c.debugOn=c.debug===true||dbg;
   c.optout=optout;

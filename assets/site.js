@@ -7,6 +7,8 @@
 const d=document,de=d.documentElement;
 const $=id=>d.getElementById(id);
 const ROOT=/\/pages\//.test(location.pathname)?'../':'';
+/* the /mobile-preview/ copy shares an origin with the main preview: keep its cart and lead keys apart */
+const NS=window.BIO_NS=/\/mobile-preview\//.test(location.pathname)?'mobile-preview:':'';
 const url=p=>ROOT+p;
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -499,7 +501,7 @@ function buildMobileNav(C){
 }
 
 /* ═══ CART ═══ */
-const CART_KEY='biocity_cart_v4';
+const CART_KEY=NS+'biocity_cart_v4';
 const Cart={
   items:(()=>{try{return JSON.parse(localStorage.getItem(CART_KEY)||'[]')}catch(e){return[]}})(),
   listeners:[],
@@ -533,7 +535,7 @@ function addPkg(num){const p=CAT&&CAT.pkg(num);if(!p)return;Cart.add({key:keyP(p
 function addTest(code){const t=CAT&&CAT.test(code);if(!t)return;Cart.add({key:keyT(t),type:'test',name:fix(t.name),sub:t.department||'Lab test',price:t.offer_price||0,was:t.mrp||t.offer_price||0})}
 
 /* ═══ LEADS — every form posts through postLead() to leads-api (endpoint set in assets/leads-config.js) ═══ */
-const LEAD_CV='2026-12-v1',LEAD_FT='bio_ft',LEAD_ATTR=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid'];
+const LEAD_CV='2026-12-v1',LEAD_FT=NS+'bio_ft',LEAD_ATTR=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid'];
 (function(){try{
   if(sessionStorage.getItem(LEAD_FT))return;
   const q=new URLSearchParams(location.search),o={};
