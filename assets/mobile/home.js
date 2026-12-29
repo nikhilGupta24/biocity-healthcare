@@ -53,6 +53,12 @@ $$('.ma-story').forEach(s=>{if(seen.has(s.dataset.story))s.classList.add('seen')
     scrollTo({top:y,behavior:RM?'auto':'smooth'});setOn(c);history.replaceState(history.state,'','#'+t.id)});
 })();
 
+/* compact FAQ: first six questions, the rest one tap away (any topic filter or search shows everything) */
+(()=>{const f=$('#faq');if(!f)return;const items=$$('.fq-item',f);if(items.length<8)return;const last=items[items.length-1];
+  const w=d.createElement('div');w.className='ma-faq-all';w.innerHTML=`<button type="button">Show all ${items.length} questions</button>`;last.parentNode.insertBefore(w,last.nextSibling);
+  const all=()=>f.classList.add('ma-all');w.firstChild.addEventListener('click',()=>{all();track('faq_show_all',{})});
+  f.addEventListener('input',all,true);f.addEventListener('click',e=>{if(e.target.closest('button:not(.fq-q):not(.ma-faq-all button),[role=tab]'))all()},true)})();
+
 /* back to top */
 (()=>{const b=d.createElement('button');b.type='button';b.className='ma-top';b.setAttribute('aria-label','Back to top');b.innerHTML=IC.up;d.body.appendChild(b);
   let t=false;addEventListener('scroll',()=>{if(t)return;t=true;requestAnimationFrame(()=>{t=false;b.classList.toggle('on',scrollY>innerHeight*2)})},{passive:true});

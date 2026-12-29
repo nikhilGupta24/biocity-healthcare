@@ -286,7 +286,7 @@ html.ma-hide .ma-chips{transform:translateY(calc(-1 * var(--ma-top) + env(safe-a
 .ma-tc.ma-sk{border-color:transparent}
 /* trust strip */
 .ma-trust{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ma-trust div{display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;background:var(--surface);border:1px solid var(--glB)}
+.ma-trust div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border-radius:18px;background:var(--surface);border:1px solid var(--glB)}
 .ma-trust i{width:38px;height:38px;border-radius:12px;flex-shrink:0;display:grid;place-items:center;background:var(--accentS);color:var(--accent)}
 .ma-trust i svg{width:20px;height:20px}
 .ma-trust b{display:block;font-size:.84rem;line-height:1.2}
@@ -301,6 +301,14 @@ html.ma-hide .ma-chips{transform:translateY(calc(-1 * var(--ma-top) + env(safe-a
 .ma-install .go{height:38px;padding:0 14px;border-radius:12px;background:var(--accent);color:#fff;font-weight:800;font-size:.8rem}
 .ma-install .no{width:32px;height:32px;display:grid;place-items:center;color:var(--text3);border-radius:50%;margin:-6px -4px 0 0;align-self:flex-start}
 /* existing home sections in the feed */
+#how .why-strip{display:none}
+#blog .radar-g{display:flex!important;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * var(--wp));padding:4px var(--wp) 10px;scroll-padding-inline:var(--wp)}
+#blog .radar-g::-webkit-scrollbar{display:none}
+#blog .radar-g>*{flex:0 0 82%;scroll-snap-align:start}
+#faq:not(.ma-all) .fq-item:nth-of-type(n+7){display:none}
+.ma-faq-all{display:flex;justify-content:center;margin-top:14px}
+.ma-faq-all button{height:46px;padding:0 20px;border-radius:14px;background:var(--gl);border:1px solid var(--glBH);color:var(--text);font-weight:800;font-size:.86rem}
+#faq.ma-all .ma-faq-all{display:none}
 body:has(#maFeed) .sec{padding-top:34px;padding-bottom:30px}
 body:has(#maFeed) .marq{padding:14px 0}
 body:has(#maFeed) .head h2,body:has(#maFeed) .sec h2{font-size:1.45rem}
@@ -436,7 +444,10 @@ html.ma-hide .art-prog{top:env(safe-area-inset-top,0px)}
 .art-prog i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--rp,0));background:linear-gradient(90deg,var(--accent),var(--accent2))}
 body:has(.art-hero) .prose p,body:has(.art-hero) .prose li{font-size:1.02rem;line-height:1.8;color:var(--text)}
 body:has(.art-hero) .prose h2{font-size:1.32rem;line-height:1.3}
+html,body{overflow-x:clip!important}
 .foot{padding-bottom:12px}
+.foot .fc{display:none}
+.foot .f-bot{flex-direction:column;align-items:flex-start;gap:6px}
 .ma-fl-ft [hidden]{display:none!important}
 .ma-flow h2:focus,.ma-sheet:focus,.ma-srch:focus{outline:none}
 .phero{padding:14px 0 26px!important}
