@@ -358,6 +358,9 @@ When you make a change to the site, **in the same commit**:
 
 ## 16. Changelog
 
+- **2026-12-29** — **Mobile app shell** (phones only; desktop pixel-identical): app bar, 5-tab bar,
+  bottom sheets, universal search, Home feed, Tests tab, step-by-step Find My Test / BMI, PWA manifest +
+  install card, service worker shipped off (`assets/app-config.js`). See `docs/MOBILE_APP.md`.
 - **2026-07-30** — **Highlighted landing atom** (`.phero-atom`) added to the first section of
   every page (home finder, all interior pages via `site.js`, and the 4 self-contained pages via
   inline edits). Home Lab Finder: **removed the graph-paper grid** from the first section (solid
