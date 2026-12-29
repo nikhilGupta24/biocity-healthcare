@@ -20,7 +20,7 @@ const ICONS = {
   chev: '<path d="m7 10 5 5 5-5"/>',
   back: '<path d="M15 5 8 12l7 7"/>',
 };
-const sprite = `<svg class="ma-sprite" hidden aria-hidden="true">${Object.entries(ICONS).map(([k, v]) => `<symbol id="ma-i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('')}</svg>`;
+const sprite = `<svg class="ma-sprite" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">${Object.entries(ICONS).map(([k, v]) => `<symbol id="ma-i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('')}</svg>`;
 const ic = k => `<svg class="ma-ic" aria-hidden="true" focusable="false"><use href="#ma-i-${k}"/></svg>`;
 const ATOM = `<svg class="atom" viewBox="0 0 180 148" aria-hidden="true" focusable="false"><defs><linearGradient id="maAtomG" x1="0" y1="0" x2="0" y2="148" gradientUnits="userSpaceOnUse"><stop class="atom-s1" offset="0"/><stop class="atom-s2" offset="1"/></linearGradient></defs><g class="atom-rings" stroke="url(#maAtomG)"><g transform="rotate(-4 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e1" r="8.5"/></g><g transform="rotate(62 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e2" r="4.8"/></g><g transform="rotate(-58 90 74)"><ellipse class="atom-o" cx="90" cy="74" rx="83" ry="27"/><circle class="atom-e atom-e3" r="4.8"/></g></g><g class="atom-flask"><path class="atom-liq" d="M78.6 77h22.8l4.6 9q1 4-3 4H77q-4 0-3-4z"/><path class="atom-fl" d="M84 55v11l-10 20q-1 4 3 4h26q4 0 3-4L96 66V55M81.5 55h17"/><circle class="atom-in" cx="84.5" cy="84" r="1.7"/><circle class="atom-in" cx="92" cy="86.4" r="1.2"/><circle class="atom-in" cx="97.6" cy="81.6" r="1.4"/></g></svg>`;
 

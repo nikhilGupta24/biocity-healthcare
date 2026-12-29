@@ -8,8 +8,12 @@
     if(window.__maLoaded)return;window.__maLoaded=1;
     var s=d.createElement('script');s.src=ROOT+'assets/mobile/app.js'+(V?'?v='+V:'');s.async=true;d.head.appendChild(s);
   }
+  /* anything the shell creates at runtime stays invisible above the breakpoint (e.g. after a desktop window was narrowed) */
+  var st=d.createElement('style');st.media='(min-width:'+((cfg.breakpoint||820)+1)+'px)';
+  st.textContent='.ma-cta,.ma-scrim,.ma-sheet,.ma-srch,.ma-flow,.ma-top,.ma-fly,.art-prog,.ma-flow-host{display:none!important}';
+  d.head.appendChild(st);
   if(mq.matches)load();
-  else if(mq.addEventListener)mq.addEventListener('change',function(e){if(e.matches)load()});
+  else if(mq.addEventListener)mq.addEventListener('change',function(e){if(e.matches)setTimeout(function(){if(mq.matches)load()},400)});
 
   if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
   addEventListener('load',function(){
