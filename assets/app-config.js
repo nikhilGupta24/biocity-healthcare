@@ -8,6 +8,5 @@
 window.BIO_APP={
   swEnabled:false,
   swVersion:'2026-12-29.1',
-  install:true,
-  breakpoint:820
+  install:true
 };

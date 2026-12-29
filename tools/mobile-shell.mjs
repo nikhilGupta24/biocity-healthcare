@@ -28,7 +28,7 @@ function head(R) {
   return `<!--ma:head-->
 <link rel="manifest" href="${R}manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Biocity"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="${R}assets/mobile/app.css?v=${V}" media="(max-width: 820px)">
+<link rel="stylesheet" href="${R}assets/mobile/app.css?v=${V}" media="(max-width: 820px), (pointer: coarse) and (max-height: 500px)">
 <!--/ma:head-->`;
 }
 function top(R, file) {
@@ -111,7 +111,7 @@ function feed() {
 <!--/ma:feed-->`;
 }
 const CAT = `<!--ma:cat-->
-<script>if(matchMedia('(max-width:820px)').matches&&!/[?&](pkg|test)=/.test(location.search))document.documentElement.classList.add('ma-tests')</script>
+<script>if(matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 500px)').matches&&!/[?&](pkg|test)=/.test(location.search))document.documentElement.classList.add('ma-tests')</script>
 <section class="ma-cat" id="maCat" hidden aria-label="Checkups and lab tests"><div class="ma-cat-hd"><h1>Checkups &amp; tests</h1><p>85 health packages · 488 lab tests · free home collection</p></div><div id="maCatApp"></div></section>
 <!--/ma:cat-->`;
 

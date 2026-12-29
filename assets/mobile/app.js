@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const d=document,de=d.documentElement,w=window;
-const MQ=matchMedia('(max-width:820px)'),RM=matchMedia('(prefers-reduced-motion:reduce)');
+const MQ=matchMedia(window.MA_MQ||'(max-width: 820px), (pointer: coarse) and (max-height: 500px)'),RM=matchMedia('(prefers-reduced-motion:reduce)');
 const ROOT=/\/pages\//.test(location.pathname)?'../':'';
 const FILE=(location.pathname.split('/').pop()||'index.html').toLowerCase();
 const V=((d.currentScript&&d.currentScript.src)||'').split('?v=')[1]||'';
