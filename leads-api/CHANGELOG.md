@@ -2,6 +2,14 @@
 
 Release line: `leads-v1` (live on web.biocityhealthcare.com). Tags: `leads-vX.Y.Z`.
 
+## 1.1.2 — 2026-12-30
+
+Tag `leads-v1.1.2`.
+
+- New-lead email: "Open in dashboard" button and the plain-text dashboard link removed; "Call now" stays (row omitted when there is no phone).
+- New-lead email: `Reply-To` is `MAIL_REPLY_TO` (default `care@biocityhealthcare.com`) instead of the lead's own email.
+- Server `config.php` (not deployed by the workflow) still sets the recipient and sender name: `NOTIFY_TO` → `info@biocityhealthcare.com`, `MAIL_FROM_NAME` → `Biocity Healthcare`.
+
 ## 1.1.1 — 2026-12-28 (live)
 
 Tag `leads-v1.1.1`.
