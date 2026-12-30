@@ -1,0 +1,71 @@
+# ═══ Biocity Healthcare — demo.biocityhealthcare.com (Hostinger, public_html/demo) ═══
+# hostinger-demo.yml copies this file to /.htaccess on the `hostinger-demo` branch, which Hostinger's
+# Git deploy pulls into public_html/demo. Smoke test: deploy-demo/test-htaccess.sh.
+# public_html/.htaccess (WordPress) is read first for this folder; "RewriteEngine On" here replaces its
+# rewrite rules (no RewriteOptions Inherit), so unknown paths get our 404 instead of WordPress.
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset UTF-8
+AddType image/webp .webp
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# The folder is also reachable as biocityhealthcare.com/demo/ — send that to the subdomain.
+RewriteCond %{HTTP_HOST} ^(www\.)?biocityhealthcare\.com$ [NC]
+RewriteRule ^(.*)$ https://demo.biocityhealthcare.com/$1 [R=301,L]
+
+# HTTPS (ACME challenges stay on http for certificate renewal).
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+# 404 rather than 403 so nothing is advertised: dotfiles/dot-folders (.git from the Git deploy),
+# repo-only file types and any PHP (the demo is static; leads go to web.biocityhealthcare.com).
+RewriteRule (^|/)\.(?!well-known/) - [R=404,L]
+RewriteRule \.(md|mjs|ts|sql|toml|py|sh|ya?ml|lock|log|bak|old|orig|swp|zip|tar|gz|code-workspace|env|example|php[0-9]?|phtml|phar)$ - [R=404,L,NC]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set X-Robots-Tag "noindex, nofollow"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=(), payment=()"
+Header always unset X-Powered-By
+# 'unsafe-inline' is required: pages have inline <script> blocks, on* handlers and style="" attributes.
+# Clarity and GA4 load from analytics.js; Turnstile from site.js when a site key is configured.
+Header always set Content-Security-Policy "default-src 'self'; \
+base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests; \
+script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://challenges.cloudflare.com; \
+style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
+font-src 'self' data: https://fonts.gstatic.com; \
+img-src 'self' data: blob: https:; \
+connect-src 'self' https://web.biocityhealthcare.com https://www.google-analytics.com https://region1.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com; \
+frame-src https://challenges.cloudflare.com https://www.googletagmanager.com; \
+worker-src 'self' blob:; manifest-src 'self'"
+</IfModule>
+
+# ─── Caching ───
+# hostinger-demo.yml appends ?v=<commit> to every assets/*.css|js reference in the HTML, so a new
+# deploy is picked up immediately; catalog.json is fetched unversioned, so it stays short.
+<IfModule mod_headers.c>
+<FilesMatch "\.html?$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+<FilesMatch "\.(css|js|jpe?g|png|webp|avif|gif|svg|ico|woff2?)$">
+  Header set Cache-Control "public, max-age=604800"
+</FilesMatch>
+<FilesMatch "\.json$">
+  Header set Cache-Control "public, max-age=3600"
+</FilesMatch>
+<FilesMatch "^robots\.txt$">
+  Header set Cache-Control "public, max-age=3600"
+</FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json image/svg+xml
+</IfModule>

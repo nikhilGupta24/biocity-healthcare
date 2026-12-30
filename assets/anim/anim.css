@@ -1,0 +1,125 @@
+/* ═══════════════════════════════════════════════════
+   BIOCITY — illustrated health scenes (see anim.js)
+   Every box reserves its 4:3 frame before anything loads (no layout shift) and is tinted by --fam, the package
+   family's icons.js hue: placeholder wash, breathing glow, edge tint and the caption chip's dot.
+   Motion only runs while the box is on screen (.ba-live); reduced motion shows the finished still.
+   ═══════════════════════════════════════════════════ */
+.ba-box{--fam:var(--accent,#059669);position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;isolation:isolate;
+  contain:layout paint;container-type:inline-size;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(110% 85% at 70% 25%,color-mix(in srgb,var(--fam) 20%,transparent),transparent 70%),
+    linear-gradient(170deg,#fbf4e8,color-mix(in srgb,var(--fam) 12%,#f3efe6));
+  box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 14px 30px -22px color-mix(in srgb,var(--fam) 70%,#062e1c)}
+.ba-box::after{content:'';position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fam) 22%,rgba(6,46,28,.06))}
+.il{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.il>*{position:absolute}
+.il-bg{inset:-10px 0;transform:translate3d(0,var(--py,0px),0);will-change:transform}
+.il-bg img{display:block;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%}
+/* family colour: a soft wash rising from the bottom edge (under the chip) and a breathing glow at the focal point */
+.il::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to top,color-mix(in srgb,var(--fam) 26%,transparent),transparent 38%);mix-blend-mode:multiply}
+.il-glow{width:52%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle,color-mix(in srgb,var(--fam) 55%,#fff) 0,transparent 68%);mix-blend-mode:soft-light}
+.il-p{width:5px;height:5px;border-radius:50%;opacity:0;pointer-events:none;background:#fff;
+  box-shadow:0 0 8px 2px color-mix(in srgb,var(--fam) 45%,#fff)}
+.ba-chip{z-index:2;left:clamp(8px,3.2cqi,16px);bottom:clamp(8px,3.2cqi,16px);display:inline-flex;align-items:center;gap:.5em;max-width:calc(100% - 24px);
+  padding:.5em .85em .5em .7em;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font:700 clamp(10px,3.1cqi,13px)/1.15 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.005em;color:#062e1c;
+  background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(8px) saturate(1.4);backdrop-filter:blur(8px) saturate(1.4);
+  box-shadow:0 6px 18px -8px rgba(6,46,28,.4),inset 0 0 0 1px rgba(255,255,255,.6)}
+.ba-chip::before{content:'';flex:none;width:.55em;height:.55em;border-radius:50%;background:var(--fam);box-shadow:0 0 0 .22em color-mix(in srgb,var(--fam) 22%,transparent)}
+/* family badge (icons.js) sits top-left on hero/popup scenes */
+.ba-badge{position:absolute;z-index:2;top:clamp(8px,3cqi,14px);left:clamp(8px,3cqi,14px);display:grid;place-items:center;padding:4px;border-radius:12px;
+  background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 16px -8px rgba(6,46,28,.45)}
+.ba-badge .bi{margin:0}
+.ba-box:not(.ba-ready) .il{opacity:0}
+.ba-box.ba-ready .il{opacity:1;transition:opacity .6s ease}
+.ba-fail .il{display:none}
+
+/* ───────── motion ───────── */
+.ba-arm:not(.ba-play) .ba-chip{opacity:0}
+.ba-play .il-bg img{animation:ilKen 18s ease-in-out .2s infinite alternate}
+.ba-play .ba-chip{animation:ilChip .7s cubic-bezier(.16,1,.3,1) .45s both}
+.ba-play .il-glow{animation:ilGlow 6s ease-in-out infinite}
+.ba-play .il-p{animation:ilSpark 5.2s ease-in-out var(--d,0s) infinite}
+.ba-box:not(.ba-live) *{animation-play-state:paused!important}
+@keyframes ilKen{from{scale:1}to{scale:1.04}}
+@keyframes ilChip{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes ilGlow{0%,100%{opacity:.4;scale:.92}50%{opacity:.75;scale:1.06}}
+@keyframes ilSpark{0%,100%{opacity:0;transform:translateY(6px) scale(.5)}45%{opacity:.9;transform:translateY(-8px) scale(1)}80%{opacity:0;transform:translateY(-20px) scale(.6)}}
+@media(prefers-reduced-motion:reduce){.ba-box *,.ba-box{animation:none!important;transition:none!important}.il-bg{transform:none;will-change:auto}.il-p{display:none}}
+
+/* ───────── dark theme: no bright boxes — dim the plate, deepen the family wash, add a soft vignette ───────── */
+[data-theme="dark"] .ba-box{background:radial-gradient(110% 85% at 70% 25%,color-mix(in srgb,var(--fam) 22%,transparent),transparent 70%),linear-gradient(170deg,#13211a,#0d1813);
+  box-shadow:0 18px 36px -24px #000}
+[data-theme="dark"] .ba-box::after{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fam) 26%,rgba(255,255,255,.06))}
+[data-theme="dark"] .il-bg img{filter:brightness(.84) saturate(.94) contrast(1.02)}
+[data-theme="dark"] .il::after{mix-blend-mode:normal;
+  background:radial-gradient(130% 100% at 50% 40%,transparent 52%,rgba(3,10,7,.5)),linear-gradient(to top,color-mix(in srgb,var(--fam) 30%,rgba(3,10,7,.4)),transparent 42%)}
+[data-theme="dark"] .ba-chip{color:#ecfdf5;background:rgba(9,20,15,.74);box-shadow:0 6px 18px -8px #000,inset 0 0 0 1px rgba(255,255,255,.08)}
+[data-theme="dark"] .ba-badge{background:rgba(9,20,15,.74);box-shadow:0 6px 16px -8px #000,inset 0 0 0 1px rgba(255,255,255,.08)}
+
+/* ═══════════ PLACEMENTS ═══════════ */
+/* home · how it works: each step card opens with its scene, inset 10px with concentric corners */
+.flow.ba-strip::before,.flow.ba-strip::after{display:none}
+.flow-step>.ba-box{margin:-16px -12px 18px;width:auto;border-radius:10px;box-shadow:none}
+@media(max-width:859px){
+  .flow.ba-strip{flex-direction:row;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;gap:12px;
+    margin-inline:calc(var(--wp,20px) * -1);padding:4px var(--wp,20px) 14px;scroll-padding-inline:var(--wp,20px);scrollbar-width:none}
+  .flow.ba-strip::-webkit-scrollbar{display:none}
+  .flow.ba-strip>.flow-step{flex:0 0 min(84%,340px);scroll-snap-align:start}
+  .flow.ba-strip>.flow-step:hover{transform:none}
+}
+.ba-dots{display:none}
+@media(max-width:859px){
+  .ba-dots{display:flex;justify-content:center;gap:7px;margin-top:4px}
+  .ba-dots i{width:7px;height:7px;border-radius:9px;background:var(--glBH,rgba(6,78,59,.2));transition:width .35s cubic-bezier(.16,1,.3,1),background .35s}
+  .ba-dots i.on{width:22px;background:var(--accent)}
+}
+
+/* package popup header: scene on top, title block below */
+.pkm-head.has-scene{display:block}
+.pkm-head.has-scene .pkm-scene{margin:0 0 14px}
+.pkm-head.has-scene .pkm-scene .ba-box{aspect-ratio:16/9}
+@media(min-width:700px){
+  .pkm-head.has-scene{display:grid;grid-template-columns:clamp(200px,38%,300px) minmax(0,1fr);column-gap:22px;align-items:center}
+  .pkm-head.has-scene .pkm-scene{margin:0;grid-row:1/span 2}
+  .pkm-head.has-scene .pkm-scene .ba-box{aspect-ratio:4/3}
+  .pkm-head.has-scene .pkm-chips{grid-column:2}
+}
+
+/* catalog package page hero: scene to the right of the title on wide screens, above it on phones */
+.cx-hhead .cxh-scene{width:clamp(220px,34vw,400px)}
+@media(max-width:700px){.cx-hhead:has(.cxh-scene){grid-template-columns:minmax(0,1fr)}.cx-hhead .cxh-scene{width:100%;grid-row:1;margin-bottom:4px}}
+
+/* find my test result: matched doctor reaction */
+.rr-ill.ba-res{width:clamp(180px,40%,250px);aspect-ratio:4/3;margin:-6px -4px 12px 18px}
+.rr-ill.ba-res .ba-box{border-radius:14px}
+@media(max-width:600px){.rr-ill.ba-res{float:none;width:100%;aspect-ratio:16/9;margin:2px 0 14px}.rr-ill.ba-res .ba-box{aspect-ratio:16/9}}
+
+/* split page hero (test, checkup and contact pages): text left, scene right; scene follows the text on phones */
+.ba-hero{width:100%;max-width:520px}
+.ba-hero .ba-box{border-radius:20px}
+.prod-top .ba-hero{margin:0 0 18px;max-width:none}
+.ba-split{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:center}
+@media(min-width:900px){.ba-split{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,4vw,64px)}.ba-split .phero-in{max-width:none}.ba-split .ba-hero{justify-self:end}}
+@media(max-width:899px){.ba-split .ba-hero{max-width:560px}}
+/* centred heroes: the scene leads, centred above the eyebrow */
+.ba-hero.ctr{margin:0 auto 22px;max-width:min(82vw,330px)}
+@media(min-width:900px){.ba-hero.ctr{max-width:clamp(300px,24vw,360px)}}
+
+/* bmi result: band scene beside the score */
+.bmx-top.has-scene{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.bmx-top.has-scene>.bmx-main{display:flex;align-items:center;gap:clamp(18px,3vw,40px);flex-wrap:wrap;min-width:0}
+.bmx-scene .ba-box{border-radius:14px}
+@media(min-width:700px){.bmx-top.has-scene{grid-template-columns:clamp(180px,30%,260px) minmax(0,1fr);align-items:center;gap:22px}.bmx-top.has-scene>.bmx-main{min-width:0}}
+
+/* booking confirmed sheet (inside the booking modal) */
+.mod.is-done>:not(.ba-done):not(.mod-x){display:none}
+.ba-done{display:grid;gap:14px;text-align:center;padding:40px 0 2px;animation:baDone .5s cubic-bezier(.16,1,.3,1) both}
+.ba-done .ba-box{max-width:360px;margin:0 auto}
+.ba-done h3{font-size:1.25rem;margin:2px 0 0}
+.ba-done p{color:var(--text2);font-size:.9rem;line-height:1.55;margin:0 auto;max-width:34ch}
+@keyframes baDone{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ba-done{animation:none}}
+@media print{.ba-box,.ba-dots{display:none!important}}
