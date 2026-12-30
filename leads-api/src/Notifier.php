@@ -95,32 +95,31 @@ final class Notifier
         $form = Leads::FORMS[$l['source_form']] ?? $l['source_form'];
         $who = $l['name'] ?: ($l['phone'] ? '+91 ' . substr($l['phone'], 0, 5) . ' ' . substr($l['phone'], 5) : ($l['email'] ?: 'Website visitor'));
         $subject = 'New lead #' . $l['id'] . ': ' . $form . ' — ' . $who . ($l['city'] ? ' · ' . $l['city'] : '');
-        $link = self::adminUrl('lead.php?id=' . (int) $l['id']);
         $f = self::fields($l);
 
         $text = "New website lead #{$l['id']}\n\n";
         foreach ($f as $k => $v) {
             $text .= str_pad($k . ':', 16) . str_replace("\n", "\n                ", (string) $v) . "\n";
         }
-        $text .= "\nOpen in dashboard: $link\n" . ($l['phone'] ? "Call: tel:+91{$l['phone']}\n" : '');
+        $text .= $l['phone'] ? "\nCall: tel:+91{$l['phone']}\n" : '';
 
         $rows = '';
         foreach ($f as $k => $v) {
             $rows .= '<tr><td style="padding:9px 14px;border-bottom:1px solid #e3efe8;color:#4b6358;font-size:13px;white-space:nowrap;vertical-align:top">' . View::h($k)
                 . '</td><td style="padding:9px 14px;border-bottom:1px solid #e3efe8;color:#062e1c;font-size:14px;font-weight:600">' . nl2br(View::h((string) $v)) . '</td></tr>';
         }
-        $call = $l['phone'] ? '<a href="tel:+91' . View::h($l['phone']) . '" style="display:inline-block;margin-left:8px;padding:11px 20px;border-radius:100px;border:1px solid #059669;color:#059669;text-decoration:none;font-weight:700;font-size:14px">Call now</a>' : '';
+        $call = $l['phone'] ? '<a href="tel:+91' . View::h($l['phone']) . '" style="display:inline-block;padding:11px 20px;border-radius:100px;border:1px solid #059669;color:#059669;text-decoration:none;font-weight:700;font-size:14px">Call now</a>' : '';
         $html = '<!doctype html><html><body style="margin:0;background:#eef6f0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef6f0;padding:24px 12px"><tr><td align="center">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #d6e9dd">'
             . '<tr><td style="background:#059669;padding:18px 22px;color:#fff"><div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.85">Biocity Healthcare · New lead #' . (int) $l['id'] . '</div>'
             . '<div style="font-size:20px;font-weight:800;margin-top:4px">' . View::h($form) . ' — ' . View::h($who) . '</div></td></tr>'
             . '<tr><td style="padding:8px 8px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rows . '</table></td></tr>'
-            . '<tr><td style="padding:18px 22px 24px"><a href="' . View::h($link) . '" style="display:inline-block;padding:11px 20px;border-radius:100px;background:#059669;color:#fff;text-decoration:none;font-weight:700;font-size:14px">Open in dashboard</a>' . $call . '</td></tr>'
+            . ($call ? '<tr><td style="padding:18px 22px 24px">' . $call . '</td></tr>' : '')
             . '</table><div style="font-size:11px;color:#6b8478;margin-top:12px">Sent automatically by the website lead system. Contains personal data — do not forward outside Biocity.</div>'
             . '</td></tr></table></body></html>';
 
-        $mailer->send($to, $subject, $html, $text, ['reply_to' => $l['email'] ?? null, 'bcc' => Config::list('NOTIFY_BCC')]);
+        $mailer->send($to, $subject, $html, $text, ['reply_to' => Config::str('MAIL_REPLY_TO', 'care@biocityhealthcare.com'), 'bcc' => Config::list('NOTIFY_BCC')]);
         return true;
     }
 

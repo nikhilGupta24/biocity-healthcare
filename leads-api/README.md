@@ -580,6 +580,7 @@ All keys are read through `Config::get/str/int/list`. Lists accept a PHP array o
 | `SMTP_TIMEOUT` | `15` | Seconds per SMTP connection. |
 | `SMTP_VERIFY_PEER` | `true` | Verify the mail server certificate. Keep `true` in production. |
 | `MAIL_FROM`, `MAIL_FROM_NAME` | `leads@…`, `Biocity Leads` | Sender shown on notifications; with `smtp` it should be the authenticated mailbox, with `phpmail` it is also the envelope sender (`-f`). |
+| `MAIL_REPLY_TO` | `care@biocityhealthcare.com` | Reply-To on each new-lead email. Empty = no Reply-To. |
 | `TURNSTILE_SECRET` | `''` | Cloudflare Turnstile secret key. Has no effect unless `TURNSTILE_ENFORCE` is also `true`. |
 | `TURNSTILE_ENFORCE` | `false` | `true` + a secret = every lead must carry a valid `turnstile` token (`400 captcha` otherwise). Set only after the site with `turnstileSiteKey` is live. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | `''` | Both set = Telegram alert per lead. |
