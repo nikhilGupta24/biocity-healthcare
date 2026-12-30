@@ -63,6 +63,7 @@ return [
     'SMTP_VERIFY_PEER' => true,           // keep true in production
     'MAIL_FROM'      => 'leads@biocityhealthcare.com',
     'MAIL_FROM_NAME' => 'Biocity Leads',
+    'MAIL_REPLY_TO'  => 'care@biocityhealthcare.com', // Reply-To on new-lead emails; '' = none
 
     /* ---------- Cloudflare Turnstile (bot check) ----------
      * lead.php requires a token only when BOTH are set: TURNSTILE_SECRET non-empty AND TURNSTILE_ENFORCE true.
